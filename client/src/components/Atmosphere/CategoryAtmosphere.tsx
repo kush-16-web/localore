@@ -322,7 +322,7 @@ export default function CategoryAtmosphere({
       aria-hidden="true"
       className={`${containerClasses} transition-opacity duration-700 ease-in-out ${className}`}
       style={{
-        color: "var(--ambient-svg-color, rgba(232, 116, 58, 0.08))",
+        color: "var(--ambient-svg-color, rgba(250, 250, 250, 0.08))",
       }}
     >
       {motif}

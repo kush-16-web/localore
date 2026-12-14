@@ -7,8 +7,9 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import type { AmbientPalette, AmbientThemeState, ThemeLevel } from "../types/theme";
-import { DEFAULT_AMBIENT_PALETTE } from "../types/theme";
+import type { AmbientPalette, AmbientThemeState, ThemeLevel, ThemeMode } from "../types/theme";
+import { DEFAULT_AMBIENT_PALETTE, LIGHT_AMBIENT_PALETTE } from "../types/theme";
+import { getContrastTextForRgbString } from "../utils/colorEngine";
 import { useGemPanel } from "./GemPanelContext";
 import { useLocationState } from "./LocationContext";
 import {
@@ -18,6 +19,8 @@ import {
 } from "../services/ambientThemeService";
 
 interface AmbientThemeContextValue extends AmbientThemeState {
+  themeMode: ThemeMode;
+  toggleThemeMode: () => void;
   triggerSurpriseMe: () => void;
   setCategoryTheme: (category: string) => void;
   resetToDefault: () => void;
@@ -29,6 +32,14 @@ export function AmbientThemeProvider({ children }: { children: ReactNode }) {
   const { places, activeCategory, selectedGem, openPanel } = useGemPanel();
   const { currentLocation } = useLocationState();
 
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
+    try {
+      const saved = localStorage.getItem("localore_theme_mode");
+      return saved === "light" ? "light" : "dark";
+    } catch {
+      return "dark";
+    }
+  });
   const [level, setLevel] = useState<ThemeLevel>(1);
   const [palette, setPalette] = useState<AmbientPalette>(DEFAULT_AMBIENT_PALETTE);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -37,13 +48,29 @@ export function AmbientThemeProvider({ children }: { children: ReactNode }) {
   // Track async request IDs to prevent stale overwrites
   const currentRequestIdRef = useRef<number>(0);
 
+  // Sync data-theme attribute for Pure Black vs Warm Stone Paper
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", themeMode);
+    try {
+      localStorage.setItem("localore_theme_mode", themeMode);
+    } catch {
+      // ignore
+    }
+  }, [themeMode]);
+
+  const toggleThemeMode = useCallback(() => {
+    setThemeMode((prev) => (prev === "dark" ? "light" : "dark"));
+  }, []);
+
   // ── CSS Custom Properties Synchronization ──────────────────────────────────
   useEffect(() => {
     const root = document.documentElement;
+    const onAccent = getContrastTextForRgbString(palette.primaryRgb.join(","));
     root.style.setProperty("--ambient-bg", palette.ambientBg);
     root.style.setProperty("--ambient-surface", palette.ambientSurface);
     root.style.setProperty("--ambient-surface-raised", palette.ambientSurfaceRaised);
     root.style.setProperty("--ambient-accent", palette.ambientAccent);
+    root.style.setProperty("--ambient-on-accent", onAccent);
     root.style.setProperty("--ambient-accent-muted", palette.ambientAccentMuted);
     root.style.setProperty("--ambient-border", palette.ambientBorder);
     root.style.setProperty("--ambient-glow", palette.ambientGlow);
@@ -66,6 +93,8 @@ export function AmbientThemeProvider({ children }: { children: ReactNode }) {
     }, 550);
 
     async function computeTheme() {
+      const baseline = themeMode === "light" ? LIGHT_AMBIENT_PALETTE : DEFAULT_AMBIENT_PALETTE;
+
       // Level 3 — Individual Gem Theme (Highest Priority)
       if (selectedGem) {
         setLevel(3);
@@ -76,7 +105,7 @@ export function AmbientThemeProvider({ children }: { children: ReactNode }) {
           const gemPalette = derivePaletteFromRgb(extracted[0], extracted[1] ?? extracted[0]);
           setPalette(gemPalette);
         } else {
-          // If image extraction fails (e.g. CORS), gracefully derive from category or default
+          // If image extraction fails (e.g. CORS), gracefully derive from category or baseline
           if (activeCategory && activeCategory !== "All") {
             const catPal = await generateCollectiveCategoryPalette(
               currentLocation.city,
@@ -86,7 +115,7 @@ export function AmbientThemeProvider({ children }: { children: ReactNode }) {
             if (requestId !== currentRequestIdRef.current) return;
             setPalette(catPal);
           } else {
-            setPalette(DEFAULT_AMBIENT_PALETTE);
+            setPalette(baseline);
           }
         }
         return;
@@ -105,9 +134,9 @@ export function AmbientThemeProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      // Level 1 — Default Localore Theme Baseline
+      // Level 1 — Default Localore Monochrome Baseline
       setLevel(1);
-      setPalette(DEFAULT_AMBIENT_PALETTE);
+      setPalette(baseline);
     }
 
     computeTheme();
@@ -116,7 +145,7 @@ export function AmbientThemeProvider({ children }: { children: ReactNode }) {
       cancelAnimationFrame(rafId);
       clearTimeout(transitionTimer);
     };
-  }, [selectedGem, activeCategory, currentLocation.city, places]);
+  }, [selectedGem, activeCategory, currentLocation.city, places, themeMode]);
 
   // ── Surprise Me Integration ────────────────────────────────────────────────
   const triggerSurpriseMe = useCallback(() => {
@@ -147,6 +176,8 @@ export function AmbientThemeProvider({ children }: { children: ReactNode }) {
   return (
     <AmbientThemeContext.Provider
       value={{
+        themeMode,
+        toggleThemeMode,
         level,
         activeCategory: surpriseMeActive ? "Surprise Me" : activeCategory,
         selectedGemId: selectedGem?.id ?? null,

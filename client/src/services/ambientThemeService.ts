@@ -91,26 +91,26 @@ export function derivePaletteFromRgb(primaryRgb: RGB, secondaryRgb?: RGB): Ambie
   const pLch = rgbToOklch(primaryRgb);
   const sRgb = secondaryRgb ?? primaryRgb;
 
-  // Background: Deep espresso tone tinted subtly with place's hue
+  // Background: Soft charcoal tinted noticeably with the place's hue
   const bgLch = {
-    L: 0.075,
-    C: Math.min(0.018, pLch.C * 0.15),
+    L: 0.20,
+    C: Math.min(0.038, pLch.C * 0.28),
     h: pLch.h,
   };
   const ambientBgRgb = oklchToRgb(bgLch);
 
-  // Surface: Raised surface for header, sidebar, cards
+  // Surface: Raised tinted charcoal surface for header, sidebar, cards
   const surfaceLch = {
-    L: 0.115,
-    C: Math.min(0.024, pLch.C * 0.2),
+    L: 0.24,
+    C: Math.min(0.046, pLch.C * 0.34),
     h: pLch.h,
   };
   const ambientSurfaceRgb = oklchToRgb(surfaceLch);
 
   // Surface Raised: Higher elevation for modals, bottom sheets, active panels
   const surfaceRaisedLch = {
-    L: 0.155,
-    C: Math.min(0.03, pLch.C * 0.25),
+    L: 0.28,
+    C: Math.min(0.055, pLch.C * 0.38),
     h: pLch.h,
   };
   const ambientSurfaceRaisedRgb = oklchToRgb(surfaceRaisedLch);
@@ -123,10 +123,10 @@ export function derivePaletteFromRgb(primaryRgb: RGB, secondaryRgb?: RGB): Ambie
   };
   const ambientAccentRgb = oklchToRgb(accentLch);
 
-  // Border: Delicate tinted boundary line
+  // Border: Delicate tinted neutral boundary line
   const borderLch = {
-    L: 0.22,
-    C: Math.min(0.04, pLch.C * 0.3),
+    L: 0.34,
+    C: Math.min(0.05, pLch.C * 0.32),
     h: pLch.h,
   };
   const ambientBorderRgb = oklchToRgb(borderLch);
@@ -138,12 +138,12 @@ export function derivePaletteFromRgb(primaryRgb: RGB, secondaryRgb?: RGB): Ambie
     ambientSurface: rgbToString(ambientSurfaceRgb),
     ambientSurfaceRaised: rgbToString(ambientSurfaceRaisedRgb),
     ambientAccent: rgbToString(ambientAccentRgb),
-    ambientAccentMuted: rgbToString(primaryRgb, 0.15),
+    ambientAccentMuted: rgbToString(primaryRgb, 0.16),
     ambientBorder: rgbToString(ambientBorderRgb),
-    ambientGlow: rgbToString(primaryRgb, 0.22),
-    ambientText: "#F5E6D0",
-    ambientTextMuted: "#C8A888",
-    ambientSvgColor: rgbToString(primaryRgb, 0.08),
+    ambientGlow: rgbToString(primaryRgb, 0.28),
+    ambientText: "#FAFAFA",
+    ambientTextMuted: "#8E8E93",
+    ambientSvgColor: rgbToString(primaryRgb, 0.1),
   };
 }
 

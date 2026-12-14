@@ -11,7 +11,7 @@ type NavItem = {
   isActive: (pathname: string, tab: string | null) => boolean;
 };
 
-const AREA_COLORS = ["#E8743A", "#7AB648", "#F5C842", "#9B8FCC", "#2ABFCC", "#E05D5D"];
+const AREA_COLORS = ["var(--ambient-accent)", "#7AB648", "#F5C842", "#9B8FCC", "#2ABFCC", "#E05D5D"];
 
 type SidebarProps = {
   accent?: string;
@@ -79,8 +79,8 @@ export default function Sidebar({ accent, accentSoft }: SidebarProps) {
       className="
         w-56 shrink-0 hidden md:flex flex-col h-full
         bg-[#0D0906]/75 backdrop-blur-xl
-        border-r border-[#332010]
-        font-['DM_Sans',sans-serif]
+        border-r border-[var(--ambient-border)]
+        font-sans
         relative overflow-hidden
       "
     >
@@ -97,7 +97,7 @@ export default function Sidebar({ accent, accentSoft }: SidebarProps) {
       )}
       {/* ── Browse ── */}
       <nav className="px-3 pt-5">
-        <p className="text-[10px] text-left font-bold tracking-[0.10em] uppercase text-[#A07050] px-2 ">
+        <p className="text-[10px] text-left font-bold tracking-[0.10em] uppercase text-[var(--ambient-text-muted)] px-2 ">
           Browse
         </p>
         <ul className="space-y-[2px] mt-3">
@@ -113,8 +113,8 @@ export default function Sidebar({ accent, accentSoft }: SidebarProps) {
                     no-underline group
                     ${
                       isActive
-                        ? "bg-[#af6844d0] text-[#F5E6D0]"
-                        : "text-[#A07050] hover:bg-[#1C1410] hover:text-[#C8A888]"
+                        ? "bg-[#af6844d0] text-[var(--ambient-text)]"
+                        : "text-[var(--ambient-text-muted)] hover:bg-[var(--ambient-surface)] hover:text-[var(--ambient-text)]"
                     }
                   `}
                 >
@@ -128,7 +128,7 @@ export default function Sidebar({ accent, accentSoft }: SidebarProps) {
                   {item.label}
                   {/* active indicator dot */}
                   {isActive && (
-                    <span className="ml-auto w-[5px] h-[5px] rounded-full bg-[#F5E6D0] shrink-0" />
+                    <span className="ml-auto w-[5px] h-[5px] rounded-full bg-[#FAFAFA] shrink-0" />
                   )}
                 </Link>
               </li>
@@ -140,13 +140,13 @@ export default function Sidebar({ accent, accentSoft }: SidebarProps) {
       {/* ── Nearby Areas ── */}
       <nav className="px-3 pt-6">
         <div className="flex items-center justify-between px-2 mb-2">
-          <p className="text-[10px] text-left font-bold tracking-[0.10em] uppercase text-[#A07050]">
+          <p className="text-[10px] text-left font-bold tracking-[0.10em] uppercase text-[var(--ambient-text-muted)]">
             Nearby Areas
           </p>
           <button
             type="button"
             onClick={openCityModal}
-            className="text-[10px] text-[#E8743A] hover:text-[#FFA070] transition-colors cursor-pointer flex items-center gap-1 font-medium"
+            className="text-[10px] text-[var(--ambient-accent)] hover:text-[#FFA070] transition-colors cursor-pointer flex items-center gap-1 font-medium"
             title="Change discovery location"
           >
             <i className="ti ti-map-pin text-[10px]" />
@@ -165,8 +165,8 @@ export default function Sidebar({ accent, accentSoft }: SidebarProps) {
                     text-[12px] transition-all duration-150 no-underline group
                     ${
                       isActive
-                        ? "bg-[#261A14] text-[#F5E6D0]"
-                        : "text-[#A07050] hover:bg-[#1C1410] hover:text-[#C8A888]"
+                        ? "bg-[var(--ambient-surface-raised)] text-[var(--ambient-text)]"
+                        : "text-[var(--ambient-text-muted)] hover:bg-[var(--ambient-surface)] hover:text-[var(--ambient-text)]"
                     }
                   `}
                 >
@@ -191,17 +191,17 @@ export default function Sidebar({ accent, accentSoft }: SidebarProps) {
           className="
             w-full flex items-center justify-center gap-2 no-underline
             py-[9px] px-4 rounded-[10px]
-            bg-[#E8743A] hover:bg-[#D4622A]
-            text-[#110C08] text-[12px] font-semibold
+            bg-[var(--ambient-accent)] hover:opacity-90
+            text-[#0E0E11] text-[12px] font-semibold
             transition-all duration-150 cursor-pointer
-            font-['DM_Sans',sans-serif]
+            font-sans
             active:scale-[0.98]
           "
         >
           <i className="ti ti-plus text-[14px]" />
           Share a gem
         </Link>
-        <p className="text-[9px] text-[#6B4830] text-center mt-3 leading-relaxed px-1">
+        <p className="text-[9px] text-[var(--ambient-text-muted)] text-center mt-3 leading-relaxed px-1">
           Know a hidden spot? Share it with the city.
         </p>
       </div>

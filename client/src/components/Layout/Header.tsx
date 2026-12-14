@@ -1,9 +1,10 @@
 "use client";
 
-import { useState,useEffect , useRef} from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import logo from "../../assets/logo.png"
 import { useGemPanel } from "../../context/GemPanelContext";
+import { useAmbientTheme } from "../../context/AmbientThemeContext";
 
 type HeaderProps = {
   accent?: string;
@@ -21,12 +22,13 @@ export default function Header({ accent, accentSoft }: HeaderProps) {
   });
   const { pathname } = useLocation();
   const { gems, searchQuery, setSearchQuery } = useGemPanel();
+  const { themeMode, toggleThemeMode } = useAmbientTheme();
 
   // IG pattern — the profile page drops the search bar
   const showSearch = pathname !== "/profile";
 
   // placeholder animation
- const placeholders = [
+  const placeholders = [
     { icon: "ti ti-ghost", text: "hidden spots" },
     { icon: "ti ti-building", text: "areas" },
     { icon: "ti ti-meat", text: "food stalls" },
@@ -42,19 +44,19 @@ export default function Header({ accent, accentSoft }: HeaderProps) {
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const suggestions = normalizedQuery
     ? gems
-        .filter((gem) => {
-          const searchable = [
-            gem.title,
-            ...(gem.tags ?? []),
-            gem.category,
-            gem.area,
-            gem.description,
-          ]
-            .join(" ")
-            .toLowerCase();
-          return searchable.includes(normalizedQuery);
-        })
-        .slice(0, 5)
+      .filter((gem) => {
+        const searchable = [
+          gem.title,
+          ...(gem.tags ?? []),
+          gem.category,
+          gem.area,
+          gem.description,
+        ]
+          .join(" ")
+          .toLowerCase();
+        return searchable.includes(normalizedQuery);
+      })
+      .slice(0, 5)
     : [];
 
   const saveRecentSearch = (value: string) => {
@@ -82,7 +84,7 @@ export default function Header({ accent, accentSoft }: HeaderProps) {
   };
 
 
-    const handleContainerClick = () => {
+  const handleContainerClick = () => {
     if (searchInputRef.current) {
       searchInputRef.current.focus();
     }
@@ -116,11 +118,14 @@ export default function Header({ accent, accentSoft }: HeaderProps) {
     <header
       className="
         relative z-[100] h-16 shrink-0 flex items-center justify-between gap-3 px-5
-        bg-[#110C08]/75 backdrop-blur-xl
-        border-b border-[#332010]
-        font-['DM_Sans',sans-serif]
+        backdrop-blur-xl border-b transition-colors duration-300
+        font-sans
         overflow-hidden
       "
+      style={{
+        backgroundColor: "color-mix(in srgb, var(--ambient-bg) 82%, transparent)",
+        borderColor: "var(--ambient-border)",
+      }}
     >
       {/* Dynamic ambient color glow from ColorThief */}
       {accent && (
@@ -133,45 +138,45 @@ export default function Header({ accent, accentSoft }: HeaderProps) {
           }}
         />
       )}
-        <div className="flex items-center gap-4 shrink-0">
-          <Link to="/" className="flex items-center gap-3 no-underline">
-            <img src={logo} alt="Logo" className="w-10 h-10" />
-            <span
-              className="text-[20px] hidden md:block font-semibold text-[#F5E6D0] tracking-wide"
-              style={{ fontFamily: "'Syne', sans-serif" }}
-            >
-              Localore
-            </span>
-          </Link>
-        </div>
+      <div className="flex items-center gap-4 shrink-0">
+        <Link to="/" className="flex items-center gap-3 no-underline">
+          <img src={logo} alt="Logo" className="w-10 h-10" />
+          <span
+            className="text-[20px] hidden md:block font-semibold text-[var(--ambient-text)] tracking-wide"
+            style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}
+          >
+            Localore
+          </span>
+        </Link>
+      </div>
       {/* ── Search bar — hidden on profile ── */}
       {showSearch && (
-      <div
-      ref={searchShellRef}
-      onClick={handleContainerClick}
+        <div
+          ref={searchShellRef}
+          onClick={handleContainerClick}
           className={`
           relative z-[110] flex items-center gap-1 flex-1 min-w-0 md:w-[35%] md:flex-initial
           px-3 sm:px-4 py-[7px] rounded-full
-          bg-[#1C1410]
+          bg-[var(--ambient-surface)]
           border transition-all duration-150
-          ${searchFocused ? "border-[#E8743A]" : "border-[#3D2A18]"}
+          ${searchFocused ? "border-[var(--ambient-accent)]" : "border-[var(--ambient-border)]"}
           `}
-      >
-          <i className="ti ti-search text-[14px] text-[#A07050] shrink-0" />
-      
+        >
+          <i className="ti ti-search text-[14px] text-[var(--ambient-text-muted)] shrink-0" />
+
           {/* Added min-w-0 and overflow-hidden to prevent parent stretching */}
           <div className="flex items-center mx-1 min-w-0 overflow-hidden">
-              {!searchFocused && !searchQuery.trim() && (
-                  <span
-                  key={currentIdx}
-                  className="md:text-[14px] text-[12px] text-[#E8A87C] font-['DM_Sans',sans-serif] shrink-0"
+            {!searchFocused && !searchQuery.trim() && (
+              <span
+                key={currentIdx}
+                className="md:text-[14px] text-[12px] text-[#E8A87C] font-sans shrink-0"
               >
-                  Search&nbsp;
-                </span> 
-              )}
-      
-              {/* Animated Custom Floating Placeholder */}
-              {!searchFocused && !searchQuery.trim() && (
+                Search&nbsp;
+              </span>
+            )}
+
+            {/* Animated Custom Floating Placeholder */}
+            {!searchFocused && !searchQuery.trim() && (
               /* Added min-w-0 to allow placeholder text containment */
               <div className="overflow-hidden h-[18px] flex items-center pointer-events-none min-w-0">
                 <span
@@ -182,23 +187,23 @@ export default function Header({ accent, accentSoft }: HeaderProps) {
                       : 'placeholderSlideOut 0.28s ease-in forwards',
                   }}
                   /* Added ellipsis configurations to avoid text overflow breaks */
-                  className="text-[#E8A87C] md:text-[14px] text-[12px] font-['DM_Sans',sans-serif] whitespace-nowrap block overflow-hidden "
-                > 
+                  className="text-[#E8A87C] md:text-[14px] text-[12px] font-sans whitespace-nowrap block overflow-hidden "
+                >
                   {placeholders[currentIdx].text}
                 </span>
-                  <i
+                <i
                   style={{
                     animation: phase === 'in'
                       ? 'placeholderSlideIn 0.32s cubic-bezier(0.22,1,0.36,1) forwards'
                       : 'placeholderSlideOut 0.28s ease-in forwards',
                   }}
-                  className={`${placeholders[currentIdx].icon} md:text-[16px] text-[14px] text-[#A07050] p-1 shrink-0`} 
+                  className={`${placeholders[currentIdx].icon} md:text-[16px] text-[14px] text-[var(--ambient-text-muted)] p-1 shrink-0`}
                 />
               </div>
             )}
           </div>
 
-        <style>{`
+          <style>{`
           @keyframes placeholderSlideIn {
             from { transform: translateY(-110%); opacity: 0; }
             to   { transform: translateY(0);     opacity: 1; }
@@ -208,84 +213,102 @@ export default function Header({ accent, accentSoft }: HeaderProps) {
             to   { transform: translateY(110%); opacity: 0; }
           }
         `}</style>
-        
-      <input
-      ref={searchInputRef}
-        type="text"
-        value={searchQuery}
-        onChange={(event) => setSearchQuery(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") saveRecentSearch(searchQuery);
-        }}
-        onFocus={() => setSearchFocused(true)}
-        placeholder=""
-        /* Added min-w-0 to overwrite default browser block input sizing */
-        className="
+
+          <input
+            ref={searchInputRef}
+            type="text"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") saveRecentSearch(searchQuery);
+            }}
+            onFocus={() => setSearchFocused(true)}
+            placeholder=""
+            /* Added min-w-0 to overwrite default browser block input sizing */
+            className="
           flex-1 bg-transparent border-none outline-none min-w-0
-          text-[13px] text-[#F5E6D0]
-          font-['DM_Sans',sans-serif]
+          text-[13px] text-[var(--ambient-text)]
+          font-sans
         "
-      />
+          />
 
-      {/* kbd hint */}
-      <span className="text-[10px] text-[#6B4830] shrink-0 hidden lg:block">⌘K</span>
+          {/* kbd hint */}
+          <span className="text-[10px] text-[var(--ambient-text-muted)] shrink-0 hidden lg:block">⌘K</span>
 
-      {searchFocused && (normalizedQuery ? suggestions.length > 0 : recentSearches.length > 0) && (
-        <div
-          role="listbox"
-          className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-[#333333] bg-[#111111] py-2 text-left shadow-[0_16px_40px_rgba(0,0,0,0.45)]"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <p className="px-4 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#777777]">
-            {normalizedQuery ? "Suggestions" : "Recent searches"}
-          </p>
-          {(normalizedQuery ? suggestions : recentSearches).map((item) => {
-            const value = typeof item === "string" ? item : item.title;
-            return (
-              <div key={value} className="group flex items-center hover:bg-[#202020]">
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={false}
-                  className="flex min-w-0 flex-1 items-center gap-3 bg-transparent px-4 py-2.5 text-left text-[13px] text-[#D0D0D0] cursor-pointer"
-                  onClick={() => selectSearch(value)}
-                >
-                  <i className={`ti ${normalizedQuery ? "ti-search" : "ti-history"} shrink-0 text-[15px] text-[#777777]`} />
-                  <span className="truncate">{value}</span>
-                </button>
-                {!normalizedQuery && (
-                  <button
-                    type="button"
-                    aria-label={`Clear recent search ${value}`}
-                    className="mr-3 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-transparent text-[#777777] opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 hover:bg-[#333333] hover:text-white cursor-pointer"
-                    onClick={() => clearRecentSearch(value)}
-                  >
-                    <i className="ti ti-x text-[14px]" />
-                  </button>
-                )}
-              </div>
-            );
-          })}
+          {searchFocused && (normalizedQuery ? suggestions.length > 0 : recentSearches.length > 0) && (
+            <div
+              role="listbox"
+              className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-[#333333] bg-[#111111] py-2 text-left shadow-[0_16px_40px_rgba(0,0,0,0.45)]"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <p className="px-4 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ambient-text-muted)]">
+                {normalizedQuery ? "Suggestions" : "Recent searches"}
+              </p>
+              {(normalizedQuery ? suggestions : recentSearches).map((item) => {
+                const value = typeof item === "string" ? item : item.title;
+                return (
+                  <div key={value} className="group flex items-center hover:bg-[var(--ambient-surface-raised)]">
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      className="flex min-w-0 flex-1 items-center gap-3 bg-transparent px-4 py-2.5 text-left text-[13px] text-[var(--ambient-text)] cursor-pointer"
+                      onClick={() => selectSearch(value)}
+                    >
+                      <i className={`ti ${normalizedQuery ? "ti-search" : "ti-history"} shrink-0 text-[15px] text-[var(--ambient-text-muted)]`} />
+                      <span className="truncate">{value}</span>
+                    </button>
+                    {!normalizedQuery && (
+                      <button
+                        type="button"
+                        aria-label={`Clear recent search ${value}`}
+                        className="mr-3 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-transparent text-[var(--ambient-text-muted)] opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 hover:bg-[var(--ambient-surface-raised)] hover:text-white cursor-pointer"
+                        onClick={() => clearRecentSearch(value)}
+                      >
+                        <i className="ti ti-x text-[14px]" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
-      )}
-      </div>
       )}
 
       {/* ── Right actions ── */}
       <div className="flex items-center gap-2 shrink-0">
+        {/* 1-Tap Theme Toggle (Pure Crisp Black <-> Warm Off-White) */}
+        <button
+          type="button"
+          onClick={toggleThemeMode}
+          aria-label={themeMode === "dark" ? "Switch to Warm Off-White mode" : "Switch to Pure Black mode"}
+          title={themeMode === "dark" ? "Warm Off-White" : "Pure Black"}
+          className="
+            w-9 h-9 rounded-[10px] flex items-center justify-center
+            border transition-all duration-150 cursor-pointer active:scale-90
+          "
+          style={{
+            backgroundColor: "var(--ambient-surface)",
+            borderColor: "var(--ambient-border)",
+            color: "var(--ambient-text)",
+          }}
+        >
+          <i className={`ti ${themeMode === "dark" ? "ti-sun" : "ti-moon"} text-[17px]`} />
+        </button>
 
         {/* Notification bell */}
         <button
           className="
             relative w-9 h-9 rounded-[10px] flex items-center justify-center
-            bg-transparent hover:bg-[#1C1410]
-            border border-transparent hover:border-[#3D2A18]
+            bg-transparent border border-transparent
             transition-all duration-150 cursor-pointer
           "
+          style={{ color: "var(--ambient-text-muted)" }}
         >
-          <i className="ti ti-bell text-[17px] text-[#A07050]" />
+          <i className="ti ti-bell text-[17px]" />
           {/* unread dot */}
-          <span className="absolute top-[7px] right-[7px] w-[6px] h-[6px] rounded-full bg-[#E8743A]" />
+          <span className="absolute top-[7px] right-[7px] w-[6px] h-[6px] rounded-full bg-[var(--ambient-accent)]" />
         </button>
 
         {/* User avatar / login */}
@@ -293,8 +316,8 @@ export default function Header({ accent, accentSoft }: HeaderProps) {
           to="/profile"
           className="hidden md:flex
             items-center gap-2 px-3 py-[6px] rounded-[10px] no-underline
-            bg-[#1C1410] hover:bg-[#261A14]
-            border border-[#3D2A18]
+            bg-[var(--ambient-surface)] hover:bg-[var(--ambient-surface-raised)]
+            border border-[var(--ambient-border)]
             transition-all duration-150 cursor-pointer
           "
         >
@@ -302,15 +325,15 @@ export default function Header({ accent, accentSoft }: HeaderProps) {
           <span
             className="
               w-6 h-6 rounded-full flex items-center justify-center
-              bg-[#2E1A08] text-[#E8743A]
+              bg-[#2E1A08] text-[var(--ambient-accent)]
               text-[10px] font-semibold shrink-0
             "
-            style={{ fontFamily: "'Syne', sans-serif" }}
+            style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}
           >
             RJ
           </span>
-          <span className="text-[12px] text-[#C8A888] hidden lg:block">Raj J.</span>
-          <i className="ti ti-chevron-down text-[12px] text-[#6B4830] hidden lg:block" />
+          <span className="text-[12px] text-[var(--ambient-text)] hidden lg:block">Raj J.</span>
+          <i className="ti ti-chevron-down text-[12px] text-[var(--ambient-text-muted)] hidden lg:block" />
         </Link>
 
       </div>

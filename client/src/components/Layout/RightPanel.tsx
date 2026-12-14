@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Bookmark,
   Navigation,
@@ -10,10 +11,13 @@ import {
   Check,
 } from 'lucide-react';
 import { formatDistance } from '../../utils/geo';
+import { getContrastTextForRgbString } from '../../utils/colorEngine';
 import { RoadIcon } from '../common/RoadIcon';
 import { NarrationTeaser } from '../GemCard/GemDetails';
 import MobileGemSheet from '../GemCard/MobileGemSheet';
-import { useColorThief } from '../../hooks/useColorThief';
+import AmbientBackdrop from '../Atmosphere/AmbientBackdrop';
+import { useAmbientTheme } from '../../context/AmbientThemeContext';
+import { useGemPanel } from '../../context/GemPanelContext';
 import type { GemCardData } from '../MasonryGrid';
 
 type RightPanelProps = {
@@ -36,7 +40,7 @@ function useIsMobile() {
   return isMobile;
 }
 
-const FALLBACK_ACCENT = '232,116,58'; // brand orange #E8743A
+const FALLBACK_ACCENT = '250,250,250'; // brand orange var(--ambient-accent)
 
 const CATEGORY_ALTERNATES: Record<string, string[]> = {
   "Scenic viewpoints": [
@@ -99,11 +103,14 @@ export default function RightPanel({
   onBookmarkToggle,
 }: RightPanelProps) {
   const isMobile = useIsMobile();
+  const navigate = useNavigate();
+  const { startInAppRoute } = useGemPanel();
+  const { palette } = useAmbientTheme();
 
-  // Dynamic colour extracted from the cover image
-  const { rgb, palette } = useColorThief(gem?.image ?? '');
-  const accent = rgb.length === 3 ? rgb.join(',') : FALLBACK_ACCENT;
-  const accentSoft = palette?.[2]?.length === 3 ? palette[2].join(',') : accent;
+  // Dynamic colour synchronized with the global AmbientThemeProvider
+  const accent = palette.primaryRgb.join(',') || FALLBACK_ACCENT;
+  const accentSoft = palette.secondaryRgb.join(',') || accent;
+  const onAccentText = getContrastTextForRgbString(accent);
 
   const [activeImage, setActiveImage] = useState<string>(gem?.image ?? '');
   const [copied, setCopied] = useState(false);
@@ -117,8 +124,8 @@ export default function RightPanel({
   const directionsUrl = gem?.coordinates
     ? `https://www.google.com/maps/dir/?api=1&destination=${gem.coordinates.lat},${gem.coordinates.lng}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-        `${gem?.title ?? ''} ${gem?.area ?? ''}`
-      )}`;
+      `${gem?.title ?? ''} ${gem?.area ?? ''}`
+    )}`;
 
   const handleShare = async () => {
     if (!gem) return;
@@ -158,33 +165,36 @@ export default function RightPanel({
       <aside
         className={`relative hidden md:block
           h-full flex-shrink-0
-          transition-all duration-300 ease-in-out overflow-hidden
-          border-l border-[#332010] bg-[#120B08]
+          transition-all duration-500 ease-in-out overflow-hidden
+          border-l border-[var(--ambient-border)]
           ${isOpen ? 'w-[420px] xl:w-[460px]' : 'w-0'}
         `}
+        style={{ backgroundColor: 'var(--ambient-bg)' }}
       >
-        {/* Subtle ambient wash derived from gem's cover art */}
-        <div
-          className="absolute inset-0 pointer-events-none -z-10 transition-opacity duration-700"
-          style={{
-            background: `radial-gradient(ellipse 90% 45% at 50% 15%, rgba(${accent},0.18), transparent 70%), linear-gradient(to bottom, rgba(${accentSoft},0.06), transparent 50%)`,
-          }}
-        />
+        {/* D:\island-style blurred photo/video ambient backdrop */}
+        {gem && (
+          <AmbientBackdrop
+            imageUrl={activeImage || gem.image}
+            videoUrl={gem.videoUrl}
+            intensity="cinema"
+            className="z-0"
+          />
+        )}
 
         {/* Copy Toast Notification */}
         {copied && (
-          <div className="absolute top-5 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full bg-[#E8743A] text-[#120B08] text-xs font-bold shadow-md flex items-center gap-1.5 animate-in fade-in duration-200">
+          <div className="absolute top-5 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full bg-[var(--ambient-accent)] text-[var(--ambient-on-accent)] text-xs font-bold shadow-md flex items-center gap-1.5 animate-in fade-in duration-200">
             <Check size={14} className="stroke-[3]" />
             <span>Link copied to clipboard!</span>
           </div>
         )}
 
         {/* Scrollable Body Content with Full-Bleed Hero Banner */}
-        <div className="h-full overflow-y-auto scrollbar-thin scrollbar-thumb-[#3D2A18] scrollbar-track-transparent">
+        <div className="relative z-10 h-full overflow-y-auto scrollbar-thin scrollbar-thumb-[var(--ambient-border)] scrollbar-track-transparent">
           {gem ? (
             <div className="flex flex-col min-h-full">
               {/* ── 1. Full-Bleed Cinematic Hero Banner ── */}
-              <div className="relative w-full h-72 shrink-0 overflow-hidden bg-[#180E09]">
+              <div className="relative w-full h-72 shrink-0 overflow-hidden bg-[var(--ambient-bg)]">
                 <img
                   src={activeImage}
                   alt={gem.title}
@@ -192,9 +202,14 @@ export default function RightPanel({
                 />
                 {/* Top dark vignette for crisp button contrast */}
                 <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/80 via-black/35 to-transparent pointer-events-none" />
-                
-                {/* Smooth dark gradient melting down seamlessly into the panel body */}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#120B08] from-15% via-[#120B08]/90 via-45% via-black/30 via-75% to-transparent pointer-events-none" />
+
+                {/* Smooth gradient melting down seamlessly into the ambient panel body */}
+                <div
+                  className="absolute inset-0 pointer-events-none transition-all duration-500"
+                  style={{
+                    background: `linear-gradient(to top, var(--ambient-bg) 12%, color-mix(in srgb, var(--ambient-bg) 82%, transparent) 44%, rgba(0,0,0,0.28) 74%, transparent 100%)`,
+                  }}
+                />
 
                 {/* Floating Frosted Top Controls directly over the image */}
                 <div className="absolute top-4 inset-x-4 z-20 flex items-center justify-between">
@@ -203,15 +218,14 @@ export default function RightPanel({
                       type="button"
                       onClick={() => onBookmarkToggle?.(gem.id)}
                       aria-label={gem.isBookmarked ? 'Remove from saved' : 'Save gem'}
-                      className={`grid h-9 w-9 place-items-center rounded-full backdrop-blur-md border border-white/20 transition-all cursor-pointer active:scale-90 shadow-none ${
-                        gem.isBookmarked
-                          ? 'bg-[#E8743A] text-[#120B08] border-[#E8743A]'
-                          : 'bg-black/50 text-[#F5E6D0] hover:text-[#E8743A]'
-                      }`}
+                      className={`grid h-9 w-9 place-items-center rounded-full backdrop-blur-md border border-white/20 transition-all cursor-pointer active:scale-90 shadow-none ${gem.isBookmarked
+                          ? 'bg-[var(--ambient-accent)] text-[var(--ambient-on-accent)] border-[var(--ambient-accent)]'
+                          : 'bg-black/50 text-[var(--ambient-text)] hover:text-[var(--ambient-accent)]'
+                        }`}
                     >
                       <Bookmark
                         size={16}
-                        className={gem.isBookmarked ? 'fill-[#120B08]' : ''}
+                        className={gem.isBookmarked ? 'fill-[var(--ambient-on-accent)]' : ''}
                       />
                     </button>
 
@@ -219,7 +233,7 @@ export default function RightPanel({
                       type="button"
                       onClick={handleShare}
                       aria-label="Share gem"
-                      className="grid h-9 w-9 place-items-center rounded-full bg-black/50 backdrop-blur-md border border-white/20 text-[#F5E6D0] hover:text-[#E8743A] active:scale-90 transition-all cursor-pointer shadow-none"
+                      className="grid h-9 w-9 place-items-center rounded-full bg-black/50 backdrop-blur-md border border-white/20 text-[var(--ambient-text)] hover:text-[var(--ambient-accent)] active:scale-90 transition-all cursor-pointer shadow-none"
                     >
                       <MoreHorizontal size={18} />
                     </button>
@@ -230,7 +244,7 @@ export default function RightPanel({
                     onClick={onClose}
                     aria-label="Close panel"
                     className="grid h-9 w-9 place-items-center cursor-pointer 
-                      rounded-full bg-black/50 text-[#F5E6D0] backdrop-blur-md border border-white/20
+                      rounded-full bg-black/50 text-[var(--ambient-text)] backdrop-blur-md border border-white/20
                       active:scale-90 hover:text-white transition-all shadow-none"
                   >
                     <X size={18} />
@@ -240,11 +254,11 @@ export default function RightPanel({
                 {/* Pill Badges floating on lower portion of Hero */}
                 <div className="absolute left-5 bottom-3.5 z-10 flex items-center gap-2">
                   <span className="rounded-full bg-black/60 backdrop-blur-md px-3 py-1.5 text-xs font-semibold text-white/95 border border-white/20 flex items-center gap-1.5 shadow-md">
-                    <MapPin size={12} className="text-[#E8743A]" />
+                    <MapPin size={12} className="text-[var(--ambient-accent)]" />
                     {gem.category}
                   </span>
                   <span className="rounded-full bg-black/60 backdrop-blur-md px-3 py-1.5 text-xs font-semibold text-white/95 border border-white/20 flex items-center gap-1.5 shadow-md">
-                    <MapPin size={12} className="text-[#E8743A]" />
+                    <MapPin size={12} className="text-[var(--ambient-accent)]" />
                     {gem.area}
                   </span>
                 </div>
@@ -257,7 +271,7 @@ export default function RightPanel({
                   style={{
                     color: '#FFFFFF',
                     margin: 0,
-                    fontFamily: "'Syne', sans-serif",
+                    fontFamily: "'Bricolage Grotesque', sans-serif",
                   }}
                   className="text-2xl sm:text-[26px] font-bold !text-white leading-tight tracking-tight drop-shadow-sm"
                 >
@@ -265,17 +279,17 @@ export default function RightPanel({
                 </h1>
 
                 {/* Stats Row: Heart Upvotes, Road Icon for Distance, Clock for Hours */}
-                <div className="flex items-center gap-5 text-xs sm:text-sm text-[#F5E6D0] pt-0.5">
+                <div className="flex items-center gap-5 text-xs sm:text-sm text-[var(--ambient-text)] pt-0.5">
                   <button
                     type="button"
                     onClick={() => onUpvoteToggle?.(gem.id)}
-                    className="flex items-center gap-1.5 font-semibold text-[#F5E6D0] hover:text-[#E8743A] cursor-pointer active:scale-95 transition-transform"
+                    className="flex items-center gap-1.5 font-semibold text-[var(--ambient-text)] hover:text-[var(--ambient-accent)] cursor-pointer active:scale-95 transition-transform"
                   >
                     <Heart
                       size={16}
                       className={
                         gem.isUpvoted
-                          ? 'fill-[#E8743A] text-[#E8743A]'
+                          ? 'fill-[var(--ambient-accent)] text-[var(--ambient-accent)]'
                           : 'fill-white/20 text-white'
                       }
                     />
@@ -283,7 +297,7 @@ export default function RightPanel({
                   </button>
 
                   <div className="flex items-center gap-1.5 font-medium text-white/80">
-                    <RoadIcon className="w-4 h-4 text-[#E8743A] shrink-0" />
+                    <RoadIcon className="w-4 h-4 text-[var(--ambient-accent)] shrink-0" />
                     <span>
                       {distanceText ??
                         (gem.distanceKm !== undefined
@@ -292,8 +306,8 @@ export default function RightPanel({
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1.5 font-semibold text-[#E8743A]">
-                    <Clock size={15} className="text-[#E8743A] shrink-0" />
+                  <div className="flex items-center gap-1.5 font-semibold text-[var(--ambient-accent)]">
+                    <Clock size={15} className="text-[var(--ambient-accent)] shrink-0" />
                     <span>{gem.hours || 'Hours not listed'}</span>
                   </div>
                 </div>
@@ -310,11 +324,10 @@ export default function RightPanel({
                       key={idx}
                       type="button"
                       onClick={() => setActiveImage(thumbUrl)}
-                      className={`relative aspect-[16/10] w-full overflow-hidden rounded-xl border transition-all cursor-pointer group active:scale-95 ${
-                        activeImage === thumbUrl
-                          ? 'border-[#E8743A] ring-2 ring-[#E8743A]/60 scale-[1.02]'
+                      className={`relative aspect-[16/10] w-full overflow-hidden rounded-xl border transition-all cursor-pointer group active:scale-95 ${activeImage === thumbUrl
+                          ? 'border-[var(--ambient-accent)] ring-2 ring-[var(--ambient-accent)]/60 scale-[1.02]'
                           : 'border-white/15 opacity-80 hover:opacity-100 hover:scale-[1.02]'
-                      }`}
+                        }`}
                     >
                       <img
                         src={thumbUrl}
@@ -325,88 +338,103 @@ export default function RightPanel({
                   ))}
                 </div>
 
-                {/* ── 4. Primary CTA: Get Directions Button (Clean, NO glossy shadow) ── */}
-                <a
-                  href={directionsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full py-3.5 px-4 rounded-2xl bg-[#E8743A] hover:bg-[#D4622A] text-[#120B08] font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition-all no-underline cursor-pointer shadow-none"
-                >
-                  <Navigation size={17} className="fill-[#120B08]" />
-                  <span>Get Directions</span>
-                </a>
-
-                {/* ── 5. Location & Interactive Map Embed ── */}
-                <div className="rounded-2xl border border-white/10 bg-[#160E0A]/90 backdrop-blur-md overflow-hidden">
-                  <div className="p-2.5 border-b border-white/10 flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F5E6D0]">
-                      <MapPin size={12} className="text-[#E8743A]" />
-                      <span className="truncate max-w-[200px]">{gem.title}</span>
-                    </div>
+                {/* ── 4. Primary CTA: Route on Map (+ Watch Reel if attached) ── */}
+                <div className="flex items-center gap-2.5">
+                  {(gem.reelUrl || gem.videoUrl) && (
                     <a
-                      href={directionsUrl}
+                      href={gem.reelUrl || gem.videoUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[11px] text-[#E8743A] hover:underline flex items-center gap-1 font-medium no-underline"
+                      className="shrink-0 py-3.5 px-4 rounded-2xl border border-white/20 bg-white/10 hover:bg-white/15 text-[var(--ambient-text)] font-cmono font-bold text-xs flex items-center justify-center gap-1.5 transition-all no-underline cursor-pointer"
                     >
-                      <span>Open Map</span>
-                      <Navigation size={10} />
+                      <i className="ti ti-player-play-filled text-sm" />
+                      <span>Reel</span>
                     </a>
-                  </div>
-                  <div className="h-40 w-full">
-                    <iframe
-                      title={`Mini map of ${gem.title}`}
-                      src={`https://maps.google.com/maps?q=${encodeURIComponent(
-                        gem.coordinates
-                          ? `${gem.coordinates.lat},${gem.coordinates.lng}`
-                          : `${gem.title}, ${gem.area}`
-                      )}&z=15&output=embed`}
-                      className="h-full w-full border-0 pointer-events-none"
-                      loading="lazy"
-                    />
-                  </div>
-                </div>
-
-                {/* ── 6. Submitter Attribution ── */}
-                <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 backdrop-blur-sm">
-                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#E8743A] text-xs font-bold text-[#120B08]">
-                    {gem.authorInitials}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#F5E6D0] truncate">
-                      {gem.author}
-                    </p>
-                    <p className="text-[10px] text-[#8B654A]">
-                      Local Explorer · Submitted this spot
-                    </p>
-                  </div>
-                </div>
-
-                {/* ── 7. Voice Narration Teaser ── */}
-                <NarrationTeaser />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      startInAppRoute(gem);
+                      navigate('/map');
+                    }}
+                    style={{ color: onAccentText }}
+                    className="flex-1 py-3.5 px-4 rounded-2xl bg-[var(--ambient-accent)] hover:opacity-90 font-display font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition-all border-none cursor-pointer shadow-none"
+                  >
+                    <Navigation size={17} style={{ fill: onAccentText }} />
+                  <span>Route on Map</span>
+                </button>
               </div>
-            </div>
-          ) : (
-            <p className="text-[#6B4830] text-sm text-center mt-20 px-6">
-              Select a gem to view its details.
-            </p>
-          )}
-        </div>
-      </aside>
 
-      {/* ── Mobile bottom sheet — Peek + Expanded (Screens 3 & 4) ───── */}
-      {isMobile && (
-        <MobileGemSheet
-          gem={gem}
-          isOpen={isOpen}
-          onClose={onClose}
-          onUpvoteToggle={onUpvoteToggle}
-          onLikeGem={onLikeGem}
-          onBookmarkToggle={onBookmarkToggle}
-          accent={accent}
-          accentSoft={accentSoft}
-        />
-      )}
-    </>
-  );
+                    {/* ── 5. Location & Map (Box-free hairline layout) ── */}
+                    <div className="border-t border-white/10 pt-4 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ambient-text)] min-w-0">
+                          <MapPin size={12} className="text-[var(--ambient-accent)] shrink-0" />
+                          <span className="truncate">{gem.address || gem.area}</span>
+                        </div>
+                        <a
+                          href={directionsUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[11px] font-cmono text-white/60 hover:text-white flex items-center gap-1 no-underline shrink-0"
+                        >
+                          <span>Google Maps ↗</span>
+                        </a>
+                      </div>
+                        <div className="h-40 w-full rounded-2xl overflow-hidden">
+                          <iframe
+                            title={`Mini map of ${gem.title}`}
+                            src={`https://maps.google.com/maps?q=${encodeURIComponent(
+                              gem.coordinates
+                                ? `${gem.coordinates.lat},${gem.coordinates.lng}`
+                                : `${gem.title}, ${gem.area}`
+                            )}&z=15&output=embed`}
+                            className="h-full w-full border-0 pointer-events-none"
+                            loading="lazy"
+                          />
+                        </div>
+                      </div>
+
+                        {/* ── 6. Submitter Attribution (Hairline, no box) ── */}
+                        <div className="flex items-center gap-3 border-t border-white/10 pt-4">
+                          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--ambient-accent)] text-xs font-bold text-[var(--ambient-on-accent)]">
+                            {gem.authorInitials}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-[var(--ambient-text)] truncate">
+                              {gem.author}
+                            </p>
+                            <p className="text-[10px] text-[var(--ambient-text-muted)]">
+                              Local Explorer · Shared this spot
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* ── 7. Voice Narration Teaser ── */}
+                        <NarrationTeaser />
+                      </div>
+                    </div>
+                    ) : (
+                    <p className="text-[var(--ambient-text-muted)] text-sm text-center mt-20 px-6">
+                      Select a gem to view its details.
+                    </p>
+          )}
+                  </div>
+                </aside>
+
+                {/* ── Mobile bottom sheet — Peek + Expanded (Screens 3 & 4) ───── */}
+                {isMobile && (
+                  <MobileGemSheet
+                    gem={gem}
+                    isOpen={isOpen}
+                    onClose={onClose}
+                    onUpvoteToggle={onUpvoteToggle}
+                    onLikeGem={onLikeGem}
+                    onBookmarkToggle={onBookmarkToggle}
+                    accent={accent}
+                    accentSoft={accentSoft}
+                  />
+                )}
+              </>
+              );
 }

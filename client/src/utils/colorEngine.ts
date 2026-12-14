@@ -147,3 +147,13 @@ export function getContrastRatio(rgb1: RGB, rgb2: RGB): number {
   const darker = Math.min(l1, l2);
   return (lighter + 0.05) / (darker + 0.05);
 }
+
+/**
+ * Picks crisp #09090B or #FAFAFA foreground text for a dynamic "r,g,b" accent.
+ */
+export function getContrastTextForRgbString(rgbStr: string): "#09090B" | "#FAFAFA" {
+  const parts = rgbStr.split(",").map((n) => Number(n.trim()));
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return "#FAFAFA";
+  const lum = getRelativeLuminance(parts as RGB);
+  return lum > 0.32 ? "#09090B" : "#FAFAFA";
+}

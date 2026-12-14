@@ -22,7 +22,7 @@ export default function GemCard({ gem, onUpvoteToggle, onBookmarkToggle }: Props
     />
 
     {/* Gradient */}
-    <div className="absolute inset-0 bg-gradient-to-t from-[#120B08] via-[#120B08]/30 to-transparent" />
+    <div className="absolute inset-0 bg-gradient-to-t from-[var(--ambient-bg)] via-[var(--ambient-bg)]/30 to-transparent" />
 
     {/* Top badges */}
     <div className="absolute top-4 left-4 flex gap-2">
@@ -32,7 +32,7 @@ export default function GemCard({ gem, onUpvoteToggle, onBookmarkToggle }: Props
     </div>
 
     <div className="absolute top-4 right-4">
-      <span className="px-3 py-1 rounded-full bg-[#E8743A] text-[#120B08] text-xs font-semibold flex items-center gap-1">
+      <span className="px-3 py-1 rounded-full bg-[var(--ambient-accent)] text-[var(--ambient-on-accent)] text-xs font-semibold flex items-center gap-1">
         <i className="ti ti-map-pin" />
         {gem.area}
       </span>
@@ -57,12 +57,12 @@ export default function GemCard({ gem, onUpvoteToggle, onBookmarkToggle }: Props
         onClick={() => onUpvoteToggle?.(gem.id)}
         className={`flex items-center cursor-pointer gap-2 px-4 py-2 rounded-xl border transition-all duration-150 ${
           gem.isUpvoted
-            ? "bg-[#E8743A]/15 border-[#E8743A]/30"
-            : "bg-[#1B120D] border-[#3D2A18]"
+            ? "bg-[var(--ambient-accent)]/15 border-[var(--ambient-accent)]/30"
+            : "bg-[#1B120D] border-[var(--ambient-border)]"
         }`}
       >
-        <i className={`ti ${gem.isUpvoted ? "ti-heart-filled text-[#E8743A]" : "ti-heart text-[#E8743A]"}`} />
-        <span className="text-[#F5E6D0]">{gem.upvotes}</span>
+        <i className={`ti ${gem.isUpvoted ? "ti-heart-filled text-[var(--ambient-accent)]" : "ti-heart text-[var(--ambient-accent)]"}`} />
+        <span className="text-[var(--ambient-text)]">{gem.upvotes}</span>
       </button>
 
       <button
@@ -70,20 +70,20 @@ export default function GemCard({ gem, onUpvoteToggle, onBookmarkToggle }: Props
         aria-label="Save gem"
         className={`w-11 h-11 rounded-xl cursor-pointer border flex items-center justify-center transition-all duration-150 ${
           gem.isBookmarked
-            ? "bg-[#261A14] border-[#E8743A]/30"
-            : "bg-[#1B120D] border-[#3D2A18]"
+            ? "bg-[var(--ambient-surface-raised)] border-[var(--ambient-accent)]/30"
+            : "bg-[#1B120D] border-[var(--ambient-border)]"
         }`}
       >
-        <i className={`ti ${gem.isBookmarked ? "ti-bookmark-filled text-[#E8743A]" : "ti-bookmark text-[#F5E6D0]"}`} />
+        <i className={`ti ${gem.isBookmarked ? "ti-bookmark-filled text-[var(--ambient-accent)]" : "ti-bookmark text-[var(--ambient-text)]"}`} />
       </button>
 
     </div>
 
 
     {/* About */}
-    <div className="rounded-lg bg-[#1A120D]/60 border border-[#3D2A18] p-4">
+    <div className="rounded-lg bg-[#1A120D]/60 border border-[var(--ambient-border)] p-4">
 
-      <h3 className="text-sm text-left font-semibold text-[#F5E6D0] mb-3">
+      <h3 className="text-sm text-left font-semibold text-[var(--ambient-text)] mb-3">
         About this Gem
       </h3>
 
@@ -103,13 +103,13 @@ export default function GemCard({ gem, onUpvoteToggle, onBookmarkToggle }: Props
 
     <div className="grid grid-cols-2 gap-3">
 
-      <div className="rounded-xl flex flex-col justify-center items-center  border border-[#3D2A18] bg-[#1A120D]/60 p-2">
+      <div className="rounded-xl flex flex-col justify-center items-center  border border-[var(--ambient-border)] bg-[#1A120D]/60 p-2">
 
-        <div className="text-[#8B654A] text-xs mb-1">
+        <div className="text-[var(--ambient-text-muted)] text-xs mb-1">
           Best Time
         </div>
 
-        <div className="text-[#F5E6D0] text-xs font-medium flex items-center gap-2">
+        <div className="text-[var(--ambient-text)] text-xs font-medium flex items-center gap-2">
           <i className="ti ti-clock" />
           {gem.hours}
         </div>
@@ -117,13 +117,13 @@ export default function GemCard({ gem, onUpvoteToggle, onBookmarkToggle }: Props
       </div>
 
 
-      <div className="rounded-xl flex flex-col justify-center items-center  border border-[#3D2A18] bg-[#1A120D]/60">
+      <div className="rounded-xl flex flex-col justify-center items-center  border border-[var(--ambient-border)] bg-[#1A120D]/60">
 
-        <div className="text-[#8B654A] text-xs mb-1">
+        <div className="text-[var(--ambient-text-muted)] text-xs mb-1">
           Area
         </div>
 
-        <div className="text-[#F5E6D0] text-xs font-medium flex items-center gap-2">
+        <div className="text-[var(--ambient-text)] text-xs font-medium flex items-center gap-2">
           <i className="ti ti-map-pin" />
           {gem.area}
         </div>
@@ -135,25 +135,25 @@ export default function GemCard({ gem, onUpvoteToggle, onBookmarkToggle }: Props
 
     {/* Author */}
 
-    <div className="rounded-2xl border border-[#3D2A18] bg-[#1A120D]/60 p-4">
+    <div className="rounded-2xl border border-[var(--ambient-border)] bg-[#1A120D]/60 p-4">
 
-      <div className="text-xs text-[#8B654A] mb-3">
+      <div className="text-xs text-[var(--ambient-text-muted)] mb-3">
         Submitted by
       </div>
 
       <div className="flex items-center gap-3">
 
-        <div className="w-11 h-11 rounded-full bg-[#E8743A] flex items-center justify-center font-semibold text-[#120B08]">
+        <div className="w-11 h-11 rounded-full bg-[var(--ambient-accent)] flex items-center justify-center font-semibold text-[var(--ambient-on-accent)]">
           KD
         </div>
 
         <div>
 
-          <div className="text-[#F5E6D0]">
+          <div className="text-[var(--ambient-text)]">
             Karan Dave
           </div>
 
-          <div className="text-xs text-[#8B654A]">
+          <div className="text-xs text-[var(--ambient-text-muted)]">
             Local Explorer
           </div>
 
@@ -168,21 +168,21 @@ export default function GemCard({ gem, onUpvoteToggle, onBookmarkToggle }: Props
 
     <div>
 
-      <div className="text-sm text-[#8B654A] font-bold mb-2 flex items-center">
+      <div className="text-sm text-[var(--ambient-text-muted)] font-bold mb-2 flex items-center">
         <i className="ti ti-hash"></i> Tags 
       </div>
 
       <div className="flex flex-wrap gap-2">
 
-        <span className="px-3 py-1 rounded-full bg-[#261A14] text-[#D9A27B] text-xs">
+        <span className="px-3 py-1 rounded-full bg-[var(--ambient-surface-raised)] text-[#D9A27B] text-xs">
           #StreetFood
         </span>
 
-        <span className="px-3 py-1 rounded-full bg-[#261A14] text-[#D9A27B] text-xs">
+        <span className="px-3 py-1 rounded-full bg-[var(--ambient-surface-raised)] text-[#D9A27B] text-xs">
           #Dessert
         </span>
 
-        <span className="px-3 py-1 rounded-full bg-[#261A14] text-[#D9A27B] text-xs">
+        <span className="px-3 py-1 rounded-full bg-[var(--ambient-surface-raised)] text-[#D9A27B] text-xs">
           #LocalFavorite
         </span>
 
@@ -195,9 +195,9 @@ export default function GemCard({ gem, onUpvoteToggle, onBookmarkToggle }: Props
 
   {/* Sticky Bottom */}
 
-  <div className="sticky bottom-0 p-4 bg-gradient-to-t from-[#120B08] to-transparent">
+  <div className="sticky bottom-0 p-4 bg-gradient-to-t from-[var(--ambient-bg)] to-transparent">
 
-    <button className="w-full rounded-xl bg-[#E8743A] cursor-pointer  text-[#120B08] font-semibold py-3 hover:opacity-90 transition">
+    <button className="w-full rounded-xl bg-[var(--ambient-accent)] cursor-pointer  text-[var(--ambient-on-accent)] font-semibold py-3 hover:opacity-90 transition">
       Open in Maps <i className="ti ti-map"></i>
     </button>
 

@@ -19,18 +19,18 @@ import type { UnifiedPlace } from "../types/place";
 
 describe("Ambient Theme & Perceptual Color Engine", () => {
   describe("Default Baseline Localore Theme (Level 1)", () => {
-    it("preserves default espresso background and warm orange brand accent", () => {
-      expect(DEFAULT_AMBIENT_PALETTE.ambientBg).toBe("#120B08");
-      expect(DEFAULT_AMBIENT_PALETTE.ambientAccent).toBe("#E8743A");
-      expect(DEFAULT_AMBIENT_PALETTE.ambientSurface).toBe("#1C1410");
-      expect(DEFAULT_AMBIENT_PALETTE.ambientSurfaceRaised).toBe("#241913");
-      expect(DEFAULT_AMBIENT_PALETTE.ambientText).toBe("#F5E6D0");
+    it("uses pure monochrome crisp black background and white accent", () => {
+      expect(DEFAULT_AMBIENT_PALETTE.ambientBg).toBe("#09090B");
+      expect(DEFAULT_AMBIENT_PALETTE.ambientAccent).toBe("#FAFAFA");
+      expect(DEFAULT_AMBIENT_PALETTE.ambientSurface).toBe("#121215");
+      expect(DEFAULT_AMBIENT_PALETTE.ambientSurfaceRaised).toBe("#1A1A1F");
+      expect(DEFAULT_AMBIENT_PALETTE.ambientText).toBe("#FAFAFA");
     });
 
     it("maintains accessible WCAG contrast between default text and background", () => {
-      // Cream #F5E6D0 vs Espresso #120B08
-      const textRgb: [number, number, number] = [245, 230, 208];
-      const bgRgb: [number, number, number] = [18, 11, 8];
+      // Crisp white #FAFAFA vs Pure Black #09090B
+      const textRgb: [number, number, number] = [250, 250, 250];
+      const bgRgb: [number, number, number] = [9, 9, 11];
       const contrast = getContrastRatio(textRgb, bgRgb);
       expect(contrast).toBeGreaterThan(12); // Exceeds WCAG AAA requirement (7:1)
     });
@@ -38,7 +38,7 @@ describe("Ambient Theme & Perceptual Color Engine", () => {
 
   describe("Color Science & Perceptual Space Conversions", () => {
     it("accurately converts sRGB to OKLab and back", () => {
-      const original: [number, number, number] = [232, 116, 58]; // Brand orange
+      const original: [number, number, number] = [220, 38, 38]; // Brand orange
       const lab = rgbToOklab(original);
       const reconstructed = oklabToRgb(lab);
 

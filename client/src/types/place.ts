@@ -32,11 +32,31 @@ export interface UnifiedPlace {
   isUpvoted: boolean;
   aspectRatio: string;
   // Optional external metadata (never fabricated)
+  city?: string;
   address?: string;
   website?: string;
+  reelUrl?: string;
+  videoUrl?: string;
   distanceKm?: number;
   osmType?: "node" | "way" | "relation";
   osmId?: number;
+}
+
+/** Canonical draft payload shared by Add Gem UI and future backend POST /gems */
+export interface GemDraft {
+  title: string;
+  category: string;
+  area: string;
+  city?: string;
+  coordinates?: GeoCoordinates;
+  image: string;
+  description: string;
+  hours: string;
+  address?: string;
+  website?: string;
+  reelUrl?: string;
+  videoUrl?: string;
+  tags?: string[];
 }
 
 export const PLACE_CATEGORIES = [

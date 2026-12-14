@@ -22,14 +22,17 @@ export default function PhotoLightbox({
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [scale, setScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [dragX, setDragX] = useState(0);
   const [dragY, setDragY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
 
   // Tracking references for gesture detection (pointer & touch)
   const dragStartRef = useRef<{
     x: number;
     y: number;
-    dist?: number;
     time: number;
+    axis: "none" | "x" | "y";
+    pointerId: number;
   } | null>(null);
 
   const lastTapRef = useRef<{ time: number; x: number; y: number }>({
@@ -46,7 +49,9 @@ export default function PhotoLightbox({
       setCurrentIndex(validIndex);
       setScale(1);
       setPan({ x: 0, y: 0 });
+      setDragX(0);
       setDragY(0);
+      setIsDragging(false);
     }
   }, [isOpen, initialIndex, images.length]);
 
@@ -123,66 +128,106 @@ export default function PhotoLightbox({
   if (!isOpen || typeof document === "undefined" || images.length === 0)
     return null;
 
-  const currentImage = images[currentIndex] || images[0];
-
-  // Pointer event handlers for swipe navigation and downward pull dismiss
-  const handlePointerDown = (e: React.PointerEvent) => {
+  // Pointer event handlers for real-time horizontal carousel sliding and downward pull dismiss
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
-    if (e.button !== 0) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if capture is unsupported
+    }
     dragStartRef.current = {
       x: e.clientX,
       y: e.clientY,
       time: Date.now(),
+      axis: "none",
+      pointerId: e.pointerId,
     };
+    setIsDragging(true);
   };
 
-  const handlePointerMove = (e: React.PointerEvent) => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
-    if (!dragStartRef.current) return;
-    const dx = e.clientX - dragStartRef.current.x;
-    const dy = e.clientY - dragStartRef.current.y;
+    const start = dragStartRef.current;
+    if (!start || start.pointerId !== e.pointerId) return;
+
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
 
     if (scale > 1) {
       setPan((prev) => ({
-        x: prev.x + dx * 0.5,
-        y: prev.y + dy * 0.5,
+        x: prev.x + dx * 0.8,
+        y: prev.y + dy * 0.8,
       }));
-      dragStartRef.current.x = e.clientX;
-      dragStartRef.current.y = e.clientY;
-    } else {
-      if (dy > 0 && Math.abs(dy) > Math.abs(dx) * 1.4) {
-        setDragY(dy);
-      }
+      start.x = e.clientX;
+      start.y = e.clientY;
+      return;
+    }
+
+    // Lock gesture axis once finger moves past a tiny threshold
+    if (start.axis === "none" && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+      start.axis = Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
+    }
+
+    if (start.axis === "x") {
+      // Soft resistance at the first and last image edges
+      const atStartEdge = currentIndex === 0 && dx > 0;
+      const atEndEdge = currentIndex === images.length - 1 && dx < 0;
+      setDragX(atStartEdge || atEndEdge ? dx * 0.35 : dx);
+      setDragY(0);
+    } else if (start.axis === "y" && dy > 0) {
+      setDragY(dy);
+      setDragX(0);
     }
   };
 
-  const handlePointerUp = (e: React.PointerEvent) => {
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
-    if (!dragStartRef.current) return;
-    const dx = e.clientX - dragStartRef.current.x;
-    const dy = e.clientY - dragStartRef.current.y;
+    const start = dragStartRef.current;
+    if (!start || start.pointerId !== e.pointerId) return;
+
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
     const dist = Math.hypot(dx, dy);
+    const elapsed = Math.max(1, Date.now() - start.time);
+    const velocityX = Math.abs(dx) / elapsed; // px/ms
     const now = Date.now();
 
+    setIsDragging(false);
+
     // Downward swipe to dismiss (only when not zoomed in)
-    if (scale === 1 && dragY > 80 && Math.abs(dy) > Math.abs(dx) * 1.5) {
-      onClose();
+    if (scale === 1 && start.axis === "y" && dy > 95) {
+      setDragX(0);
       setDragY(0);
       dragStartRef.current = null;
+      onClose();
       return;
     }
-    setDragY(0);
 
-    // Horizontal swipe between photos (only when scale === 1 so pinching/panning doesn't switch)
-    if (scale === 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-      if (dx < 0) {
-        handleNext();
-      } else {
-        handlePrev();
+    // Horizontal swipe between photos with distance OR flick velocity threshold
+    const slideThreshold = Math.min(window.innerWidth * 0.18, 90);
+    if (
+      scale === 1 &&
+      start.axis === "x" &&
+      images.length > 1 &&
+      (Math.abs(dx) > slideThreshold || (Math.abs(dx) > 28 && velocityX > 0.35))
+    ) {
+      if (dx < 0 && currentIndex < images.length - 1) {
+        goToIndex(currentIndex + 1);
+      } else if (dx > 0 && currentIndex > 0) {
+        goToIndex(currentIndex - 1);
       }
-      dragStartRef.current = null;
-      return;
     }
+
+    setDragX(0);
+    setDragY(0);
 
     // Double tap to zoom
     if (dist < 12) {
@@ -203,7 +248,6 @@ export default function PhotoLightbox({
       }
     }
 
-    setDragY(0);
     dragStartRef.current = null;
   };
 
@@ -248,18 +292,20 @@ export default function PhotoLightbox({
           <ChevronLeft size={22} className="stroke-[2.5]" />
         </button>
 
-        {/* Counter and Title */}
-        <div className="flex flex-col items-center">
-          <span className="text-xs font-bold text-white tracking-widest uppercase">
-            {currentIndex + 1} / {images.length}
-          </span>
-          <span className="text-[11px] text-white/60 truncate max-w-[180px]">
+        {/* Title */}
+        <div className="flex flex-col items-center min-w-0 px-2">
+          <span className="text-xs font-medium text-white/90 truncate max-w-[175px]">
             {title}
           </span>
         </div>
 
-        {/* Zoom Toggle / Close Button */}
+        {/* Instagram-style 1/N Counter Pill + Zoom / Close */}
         <div className="flex items-center gap-1.5">
+          {images.length > 1 && (
+            <span className="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-sm ring-1 ring-white/15 text-[11px] font-semibold text-white tracking-wide">
+              {currentIndex + 1}/{images.length}
+            </span>
+          )}
           <button
             type="button"
             onClick={(e) => {
@@ -284,28 +330,51 @@ export default function PhotoLightbox({
         </div>
       </header>
 
-      {/* ── Main Photo Container with Swipe Gestures (No Arrows) ─────────── */}
+      {/* ── Main Photo Carousel Track (smooth horizontal drag + spring settle) ── */}
       <div
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="flex-1 w-full h-full flex items-center justify-center p-2 relative overflow-hidden"
+        className="flex-1 w-full h-full relative overflow-hidden touch-none"
       >
-        {/* Main Image with uncropped aspect ratio */}
-        <img
-          key={currentIndex}
-          src={currentImage}
-          alt={`${title} - Photo ${currentIndex + 1}`}
-          className="max-h-full max-w-full object-contain pointer-events-none transition-transform will-change-transform"
+        <div
+          className="flex h-full w-full will-change-transform"
           style={{
-            transform: `scale(${scale}) translate(${pan.x / scale}px, ${pan.y / scale}px)`,
-            transition:
-              scale === 1
-                ? "transform 250ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease"
-                : "none",
+            transform: `translate3d(calc(${-currentIndex * 100}% + ${dragX}px), 0, 0)`,
+            transition: isDragging
+              ? "none"
+              : "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)",
           }}
-        />
+        >
+          {images.map((imgUrl, idx) => {
+            const isActiveSlide = idx === currentIndex;
+            return (
+              <div
+                key={`${imgUrl}-${idx}`}
+                className="w-full h-full shrink-0 flex items-center justify-center p-2"
+              >
+                <img
+                  src={imgUrl}
+                  alt={`${title} - Photo ${idx + 1}`}
+                  draggable={false}
+                  className="max-h-full max-w-full object-contain pointer-events-none will-change-transform"
+                  style={
+                    isActiveSlide
+                      ? {
+                          transform: `scale(${scale}) translate(${pan.x / scale}px, ${pan.y / scale}px)`,
+                          transition:
+                            scale === 1 && !isDragging
+                              ? "transform 250ms cubic-bezier(0.22, 1, 0.36, 1)"
+                              : "none",
+                        }
+                      : undefined
+                  }
+                />
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* ── Bottom Filmstrip Thumbnail Strip (No Numbers) ───────────────────── */}
@@ -326,7 +395,7 @@ export default function PhotoLightbox({
                 aria-label={`View photo ${idx + 1}`}
                 className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-xl border-2 transition-all cursor-pointer group active:scale-95 ${
                   isActive
-                    ? "border-[#E8743A] ring-2 ring-[#E8743A]/60 scale-105 shadow-xl opacity-100"
+                    ? "border-[var(--ambient-accent)] ring-2 ring-[var(--ambient-accent)]/60 scale-105 shadow-xl opacity-100"
                     : "border-white/20 opacity-55 hover:opacity-90"
                 }`}
               >

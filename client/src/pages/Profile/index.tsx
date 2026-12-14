@@ -26,8 +26,8 @@ export default function Profile() {
   const shownGems = tab === "gems" ? myGems : savedGems;
 
   return (
-    <div className="h-full flex flex-col overflow-hidden font-['DM_Sans',sans-serif]">
-      <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-[#3D2A18] scrollbar-track-[#120B08]">
+    <div className="h-full flex flex-col overflow-hidden font-sans">
+      <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-[var(--ambient-border)] scrollbar-track-[var(--ambient-bg)]">
         {/* ── Identity block ─────────────────────────────────────────────── */}
         <div className="max-w-2xl mx-auto px-5 pt-7 md:pt-10">
           {/* Avatar + stats — stacked on phone like IG, side-by-side on desktop */}
@@ -37,33 +37,33 @@ export default function Profile() {
               className="p-[3px] rounded-full shrink-0"
               style={{
                 background:
-                  "conic-gradient(from 210deg, #E8743A, #F5C842, #2ABFCC, #9B8FCC, #E8743A)",
+                  "conic-gradient(from 210deg, var(--ambient-accent), #F5C842, #2ABFCC, #9B8FCC, var(--ambient-accent))",
               }}
             >
               <div
                 className={`
                   w-[84px] h-[84px] md:w-[104px] md:h-[104px] rounded-full p-[3px]
-                  bg-[#140C08] grid place-items-center
+                  bg-[var(--ambient-bg)] grid place-items-center
                 `}
               >
-                <div className="w-full h-full rounded-full bg-gradient-to-br from-[#3D2A18] to-[#261A14] grid place-items-center text-[#E8743A] text-2xl md:text-3xl font-bold" style={{ fontFamily: "'Syne', sans-serif" }}>
+                <div className="w-full h-full rounded-full bg-gradient-to-br from-[#222226] to-[var(--ambient-surface-raised)] grid place-items-center text-[var(--ambient-accent)] text-2xl md:text-3xl font-bold" style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}>
                   {CURRENT_USER.initials}
                 </div>
               </div>
             </div>
 
             {/* Boxed stat row on mobile (IG pattern), plain on desktop */}
-            <div className="w-full md:w-auto grid grid-cols-3 md:flex md:gap-10 border border-[#332010] md:border-none rounded-2xl md:rounded-none py-3.5 md:py-0 divide-x divide-[#332010] md:divide-none">
+            <div className="w-full md:w-auto grid grid-cols-3 md:flex md:gap-10 border border-[var(--ambient-border)] md:border-none rounded-2xl md:rounded-none py-3.5 md:py-0 divide-x divide-[var(--ambient-border)] md:divide-none">
               {[
                 { value: myGems.length, label: "Gems" },
                 { value: totalUpvotes, label: "Upvotes" },
                 { value: areasCovered.length, label: "Areas" },
               ].map((stat) => (
                 <div key={stat.label} className="flex flex-col items-center px-2 md:px-0 min-w-[72px]">
-                  <span className="text-lg md:text-xl font-bold text-[#F5E6D0]" style={{ fontFamily: "'Syne', sans-serif" }}>
+                  <span className="text-lg md:text-xl font-bold text-[var(--ambient-text)]" style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}>
                     {stat.value}
                   </span>
-                  <span className="text-[10px] uppercase tracking-wider text-[#8B654A] mt-0.5">
+                  <span className="text-[10px] uppercase tracking-wider text-[var(--ambient-text-muted)] mt-0.5">
                     {stat.label}
                   </span>
                 </div>
@@ -74,26 +74,26 @@ export default function Profile() {
           {/* Name / handle / bio */}
           <div className="mt-5 text-center md:text-left">
             <h1
-              className="flex items-center justify-center md:justify-start gap-1.5 text-xl md:text-2xl font-bold text-[#F5E6D0]"
-              style={{ fontFamily: "'Syne', sans-serif" }}
+              className="flex items-center justify-center md:justify-start gap-1.5 text-xl md:text-2xl font-bold text-[var(--ambient-text)]"
+              style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}
             >
               {CURRENT_USER.name}
-              <i className="ti ti-diamond-filled text-[13px] text-[#E8743A]" title="Gem curator" />
+              <i className="ti ti-diamond-filled text-[13px] text-[var(--ambient-accent)]" title="Gem curator" />
             </h1>
-            <p className="text-[13px] text-[#8B654A] mt-0.5">{CURRENT_USER.handle}</p>
-            <p className="text-[13px] leading-relaxed text-[#C8A888] mt-2.5 max-w-md mx-auto md:mx-0">
+            <p className="text-[13px] text-[var(--ambient-text-muted)] mt-0.5">{CURRENT_USER.handle}</p>
+            <p className="text-[13px] leading-relaxed text-[var(--ambient-text)] mt-2.5 max-w-md mx-auto md:mx-0">
               {CURRENT_USER.bio}
             </p>
-            <span className="inline-flex items-center gap-1.5 mt-2.5 px-2.5 py-1 rounded-full border border-[#332010] bg-[#1C1410] text-[11px] text-[#C8A888]">
-              <i className="ti ti-map-pin text-[12px] text-[#E8743A]" />
+            <span className="inline-flex items-center gap-1.5 mt-2.5 px-2.5 py-1 rounded-full border border-[var(--ambient-border)] bg-[var(--ambient-surface)] text-[11px] text-[var(--ambient-text)]">
+              <i className="ti ti-map-pin text-[12px] text-[var(--ambient-accent)]" />
               {CURRENT_USER.city}
             </span>
           </div>
 
           {/* ── Gem trail — areas this explorer has contributed to ────────── */}
           {areasCovered.length > 0 && (
-            <div className="mt-6 pb-5 border-b border-[#332010]/70">
-              <p className="text-[10px] text-left font-bold tracking-[0.10em] uppercase text-[#A07050] mb-2.5">
+            <div className="mt-6 pb-5 border-b border-[var(--ambient-border)]/70">
+              <p className="text-[10px] text-left font-bold tracking-[0.10em] uppercase text-[var(--ambient-text-muted)] mb-2.5">
                 Gem Trail
               </p>
               <div className="flex flex-wrap gap-2">
@@ -105,8 +105,8 @@ export default function Profile() {
                       to={`/map?area=${encodeURIComponent(area)}`}
                       className="
                         inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full
-                        bg-[#1C1410] border border-[#332010] no-underline
-                        hover:border-[#A07050]/40 transition-colors duration-150
+                        bg-[var(--ambient-surface)] border border-[var(--ambient-border)] no-underline
+                        hover:border-[#8E8E93]/40 transition-colors duration-150
                       "
                       title={`See ${area} on the map`}
                     >
@@ -114,8 +114,8 @@ export default function Profile() {
                         className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: areaColor(area) }}
                       />
-                      <span className="text-[11px] text-[#C8A888]">{area}</span>
-                      <span className="text-[9px] text-[#6B4830]">×{count}</span>
+                      <span className="text-[11px] text-[var(--ambient-text)]">{area}</span>
+                      <span className="text-[9px] text-[var(--ambient-text-muted)]">×{count}</span>
                     </Link>
                   );
                 })}
@@ -125,7 +125,7 @@ export default function Profile() {
         </div>
 
         {/* ── Tabs — sticky under scroll while grid flows beneath ─────────── */}
-        <div className="sticky top-0 z-20 mt-4 bg-[#140C08]/95 backdrop-blur-xl border-y border-[#332010] mx-auto">
+        <div className="sticky top-0 z-20 mt-4 bg-[var(--ambient-bg)]/95 backdrop-blur-xl border-y border-[var(--ambient-border)] mx-auto">
           <div className="flex">
             {(
               [
@@ -144,14 +144,14 @@ export default function Profile() {
                     border-b-2 -mb-px
                     ${
                       isActive
-                        ? "text-[#E8743A] border-[#E8743A]"
-                        : "text-[#6B4830] border-transparent hover:text-[#A07050]"
+                        ? "text-[var(--ambient-accent)] border-[var(--ambient-accent)]"
+                        : "text-[var(--ambient-text-muted)] border-transparent hover:text-[var(--ambient-text-muted)]"
                     }
                   `}
                 >
                   <i className={`ti ${isActive ? `${t.icon}-filled` : t.icon} text-[15px]`} />
                   {t.label}
-                  <span className={`text-[10px] font-medium ${isActive ? "text-[#E8743A]/80" : "text-[#6B4830]/70"}`}>
+                  <span className={`text-[10px] font-medium ${isActive ? "text-[var(--ambient-accent)]/80" : "text-[var(--ambient-text-muted)]/70"}`}>
                     {t.count}
                   </span>
                 </button>
@@ -205,17 +205,17 @@ function ProfileEmptyState({
 }) {
   return (
     <div className="max-w-2xl mx-auto px-5 pt-10 pb-24">
-      <div className="flex flex-col items-center justify-center py-16 text-center border border-dashed border-[#3D2A18] rounded-2xl bg-[#110C08] px-6">
-        <i className={`ti ${icon} text-4xl text-[#6B4830] mb-3`} />
-        <p className="text-sm font-semibold text-[#C8A888]" style={{ fontFamily: "'Syne', sans-serif" }}>
+      <div className="flex flex-col items-center justify-center py-16 text-center border border-dashed border-[var(--ambient-border)] rounded-2xl bg-[var(--ambient-bg)] px-6">
+        <i className={`ti ${icon} text-4xl text-[var(--ambient-text-muted)] mb-3`} />
+        <p className="text-sm font-semibold text-[var(--ambient-text)]" style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}>
           {title}
         </p>
-        <p className="text-xs text-[#6B4830] mt-1.5 mb-5">{hint}</p>
+        <p className="text-xs text-[var(--ambient-text-muted)] mt-1.5 mb-5">{hint}</p>
         <Link
           to={ctaTo}
           className="
             inline-flex items-center gap-2 px-4 py-2 rounded-[10px] no-underline
-            bg-[#E8743A] hover:bg-[#D4622A] text-[#110C08] text-[12px] font-semibold
+            bg-[var(--ambient-accent)] hover:opacity-90 text-[#0E0E11] text-[12px] font-semibold
             transition-all duration-150 active:scale-95
           "
         >

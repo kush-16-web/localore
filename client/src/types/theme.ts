@@ -27,18 +27,36 @@ export interface AmbientThemeState {
   surpriseMeActive: boolean;
 }
 
-/** Baseline Level 1 Default Localore Theme */
+export type ThemeMode = "dark" | "light";
+
+/** Baseline Level 1 Default Localore Theme — Pure Monochrome Crisp Black */
 export const DEFAULT_AMBIENT_PALETTE: AmbientPalette = {
-  primaryRgb: [232, 116, 58],        // #E8743A brand orange
-  secondaryRgb: [194, 98, 42],       // #C2622A
-  ambientBg: "#120B08",
-  ambientSurface: "#1C1410",
-  ambientSurfaceRaised: "#241913",
-  ambientAccent: "#E8743A",
-  ambientAccentMuted: "rgba(232, 116, 58, 0.15)",
-  ambientBorder: "#3D2A18",
-  ambientGlow: "rgba(232, 116, 58, 0.18)",
-  ambientText: "#F5E6D0",
-  ambientTextMuted: "#A07050",
-  ambientSvgColor: "rgba(232, 116, 58, 0.08)",
+  primaryRgb: [250, 250, 250],       // #FAFAFA crisp white accent
+  secondaryRgb: [161, 161, 170],     // #A1A1AA zinc
+  ambientBg: "#09090B",
+  ambientSurface: "#121215",
+  ambientSurfaceRaised: "#1A1A1F",
+  ambientAccent: "#FAFAFA",
+  ambientAccentMuted: "rgba(250, 250, 250, 0.12)",
+  ambientBorder: "#222226",
+  ambientGlow: "rgba(250, 250, 250, 0.08)",
+  ambientText: "#FAFAFA",
+  ambientTextMuted: "#8E8E93",
+  ambientSvgColor: "rgba(250, 250, 250, 0.06)",
+};
+
+/** Baseline Level 1 Light Theme — Warm Stone Monochrome */
+export const LIGHT_AMBIENT_PALETTE: AmbientPalette = {
+  primaryRgb: [17, 17, 19],          // #111113 deep ink accent
+  secondaryRgb: [82, 82, 91],        // #52525B zinc
+  ambientBg: "#F7F6F2",
+  ambientSurface: "#FFFFFF",
+  ambientSurfaceRaised: "#ECEAE2",
+  ambientAccent: "#111113",
+  ambientAccentMuted: "rgba(17, 17, 19, 0.08)",
+  ambientBorder: "#D6D3C9",
+  ambientGlow: "rgba(17, 17, 19, 0.06)",
+  ambientText: "#111113",
+  ambientTextMuted: "#52525B",
+  ambientSvgColor: "rgba(17, 17, 19, 0.05)",
 };

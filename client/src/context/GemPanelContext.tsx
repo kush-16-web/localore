@@ -7,18 +7,14 @@ import {
   useMemo,
   type ReactNode,
 } from "react";
-import type { UnifiedPlace } from "../types/place";
+import type { UnifiedPlace, GemDraft } from "../types/place";
+export type { GemDraft };
 import { useLocationState } from "./LocationContext";
 import {
   fetchNearbyPlaces,
   getSuratDemoGems,
 } from "../services/placesService";
 import { CURRENT_USER } from "../data/constants";
-
-export type GemDraft = Pick<
-  UnifiedPlace,
-  "title" | "category" | "area" | "image" | "description" | "hours"
->;
 
 // ── Types ────────────────────────────────────────────────────────────────────
 interface GemPanelContextValue {
@@ -31,6 +27,9 @@ interface GemPanelContextValue {
   selectedGem: UnifiedPlace | null;
   openPanel: (gem: UnifiedPlace) => void;
   closePanel: () => void;
+  activeRouteTarget: UnifiedPlace | null;
+  startInAppRoute: (place: UnifiedPlace) => void;
+  clearInAppRoute: () => void;
   toggleUpvote: (id: string | number) => void;
   likeGem: (id: string | number) => void;
   toggleBookmark: (id: string | number) => void;
@@ -50,6 +49,7 @@ export function GemPanelProvider({ children }: { children: ReactNode }) {
   // Category filter
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeRouteTarget, setActiveRouteTarget] = useState<UnifiedPlace | null>(null);
   const [selectedId, setSelectedId] = useState<string | number | null>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -183,6 +183,15 @@ export function GemPanelProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const startInAppRoute = (place: UnifiedPlace) => {
+    setActiveRouteTarget(place);
+    closePanel();
+  };
+
+  const clearInAppRoute = () => {
+    setActiveRouteTarget(null);
+  };
+
   const toggleUpvote = (id: string | number) => {
     setUpvotedIds((prev) => {
       const next = new Set(prev);
@@ -249,11 +258,36 @@ export function GemPanelProvider({ children }: { children: ReactNode }) {
   ];
 
   const addGem = (draft: GemDraft): UnifiedPlace => {
+    const baseTags = [
+      "CommunityGem",
+      draft.category.replace(/\s+/g, ""),
+      ...(draft.tags ?? []),
+    ];
+    const normalizedTags = Array.from(
+      new Set(
+        baseTags
+          .map((t) => t.trim().replace(/^#+/, ""))
+          .filter(Boolean)
+          .map((t) => `#${t}`)
+      )
+    );
+
     const newGem: UnifiedPlace = {
-      ...draft,
       id: `community-${Date.now()}`,
-      coordinates: currentLocation.coordinates,
+      title: draft.title.trim(),
+      category: draft.category,
+      area: draft.area.trim(),
+      city: draft.city?.trim() || currentLocation.city,
+      coordinates: draft.coordinates ?? currentLocation.coordinates,
       source: "community",
+      image: draft.image.trim(),
+      description: draft.description.trim(),
+      hours: draft.hours.trim() || "Open 24/7",
+      address: draft.address?.trim() || undefined,
+      website: draft.website?.trim() || undefined,
+      reelUrl: draft.reelUrl?.trim() || undefined,
+      videoUrl: draft.videoUrl?.trim() || undefined,
+      tags: normalizedTags,
       upvotes: 1,
       author: CURRENT_USER.name,
       authorInitials: CURRENT_USER.initials,
@@ -261,7 +295,6 @@ export function GemPanelProvider({ children }: { children: ReactNode }) {
       isUpvoted: true,
       aspectRatio:
         ASPECT_RATIOS[Math.floor(Math.random() * ASPECT_RATIOS.length)],
-      tags: ["#CommunityGem", `#${draft.category.replace(/\s+/g, "")}`],
     };
 
     setCommunityGems((prev) => {
@@ -289,6 +322,9 @@ export function GemPanelProvider({ children }: { children: ReactNode }) {
         selectedGem,
         openPanel,
         closePanel,
+        activeRouteTarget,
+        startInAppRoute,
+        clearInAppRoute,
         toggleUpvote,
         likeGem,
         toggleBookmark,

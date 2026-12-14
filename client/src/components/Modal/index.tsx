@@ -21,7 +21,7 @@ export default function Modal({ children, onClose }: ModalProps) {
 
   const modalContent = (
     <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/50" onClick={onClose}>
-      <div className="bg-[#1C1410] rounded-lg p-4" onClick={e => e.stopPropagation()}>
+      <div className="bg-[var(--ambient-surface)] rounded-lg p-4" onClick={e => e.stopPropagation()}>
         {children}
       </div>
     </div>

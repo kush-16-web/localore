@@ -79,25 +79,25 @@ export default function CitySelectorModal({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg bg-[#140C08] border border-[#3D2A18] rounded-3xl shadow-2xl overflow-hidden font-['DM_Sans',sans-serif]"
+        className="relative w-full max-w-lg bg-[var(--ambient-bg)] border border-[var(--ambient-border)] rounded-3xl shadow-2xl overflow-hidden font-sans"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-[#2E1A0F]">
           <div>
             <h2
-              className="text-lg font-bold text-[#F5E6D0]"
-              style={{ fontFamily: "'Syne', sans-serif" }}
+              className="text-lg font-bold text-[var(--ambient-text)]"
+              style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}
             >
               Choose Discovery Location
             </h2>
-            <p className="text-xs text-[#A07050] mt-0.5">
+            <p className="text-xs text-[var(--ambient-text-muted)] mt-0.5">
               Explore hidden gems and places anywhere in the world
             </p>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#20140D] hover:bg-[#2C1C13] text-[#A07050] hover:text-[#F5E6D0] flex items-center justify-center cursor-pointer transition-colors"
+            className="w-8 h-8 rounded-full bg-[#20140D] hover:bg-[#2C1C13] text-[var(--ambient-text-muted)] hover:text-[var(--ambient-text)] flex items-center justify-center cursor-pointer transition-colors"
             aria-label="Close modal"
           >
             <i className="ti ti-x text-sm" />
@@ -134,8 +134,8 @@ export default function CitySelectorModal({
                 w-full flex items-center justify-between p-3.5 rounded-2xl border transition-all cursor-pointer
                 ${
                   currentLocation.isLiveGps
-                    ? "bg-[#E8743A]/15 border-[#E8743A]/40 text-[#E8743A]"
-                    : "bg-[#1C120B] hover:bg-[#251810] border-[#3D2A18] text-[#F5E6D0]"
+                    ? "bg-[var(--ambient-accent)]/15 border-[var(--ambient-accent)]/40 text-[var(--ambient-accent)]"
+                    : "bg-[#1C120B] hover:bg-[#251810] border-[var(--ambient-border)] text-[var(--ambient-text)]"
                 }
                 ${!geoCheck.supported ? "opacity-60 cursor-not-allowed" : "active:scale-[0.99]"}
               `}
@@ -144,8 +144,8 @@ export default function CitySelectorModal({
                 <div
                   className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                     currentLocation.isLiveGps
-                      ? "bg-[#E8743A] text-[#120B08]"
-                      : "bg-[#2A180E] text-[#E8743A]"
+                      ? "bg-[var(--ambient-accent)] text-[var(--ambient-on-accent)]"
+                      : "bg-[#2A180E] text-[var(--ambient-accent)]"
                   }`}
                 >
                   {isDetectingLocation ? (
@@ -162,18 +162,18 @@ export default function CitySelectorModal({
                       ? "Using my live GPS location"
                       : "Use my current location"}
                   </p>
-                  <p className="text-[11px] text-[#A07050]">
+                  <p className="text-[11px] text-[var(--ambient-text-muted)]">
                     {currentLocation.isLiveGps
                       ? `Active: ${currentLocation.displayName}`
                       : "Requests GPS through browser geolocation"}
                   </p>
                 </div>
               </div>
-              <i className="ti ti-chevron-right text-[#A07050]" />
+              <i className="ti ti-chevron-right text-[var(--ambient-text-muted)]" />
             </button>
 
             {!geoCheck.supported && geoCheck.reason && (
-              <p className="text-[11px] text-[#8B654A] mt-1.5 px-1">
+              <p className="text-[11px] text-[var(--ambient-text-muted)] mt-1.5 px-1">
                 ℹ️ {geoCheck.reason}
               </p>
             )}
@@ -181,23 +181,23 @@ export default function CitySelectorModal({
 
           {/* Search by City */}
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#A07050] mb-2">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--ambient-text-muted)] mb-2">
               Search City Globally
             </label>
             <div className="relative flex items-center">
-              <i className="ti ti-search absolute left-3.5 text-[#A07050] text-sm pointer-events-none" />
+              <i className="ti ti-search absolute left-3.5 text-[var(--ambient-text-muted)] text-sm pointer-events-none" />
               <input
                 ref={inputRef}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search city e.g. London, Tokyo, Paris, Surat..."
-                className="w-full bg-[#1A110B] border border-[#3D2A18] focus:border-[#E8743A] rounded-2xl pl-10 pr-10 py-3 text-sm text-[#F5E6D0] placeholder:text-[#6B4830] outline-none transition-colors"
+                className="w-full bg-[#1A110B] border border-[var(--ambient-border)] focus:border-[var(--ambient-accent)] rounded-2xl pl-10 pr-10 py-3 text-sm text-[var(--ambient-text)] placeholder:text-[var(--ambient-text-muted)] outline-none transition-colors"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-3 text-[#A07050] hover:text-[#F5E6D0] cursor-pointer"
+                  className="absolute right-3 text-[var(--ambient-text-muted)] hover:text-[var(--ambient-text)] cursor-pointer"
                 >
                   <i className="ti ti-x text-xs" />
                 </button>
@@ -206,14 +206,14 @@ export default function CitySelectorModal({
 
             {/* Dynamic Search Results */}
             {isSearching && (
-              <div className="flex items-center gap-2 py-4 px-2 text-xs text-[#A07050]">
+              <div className="flex items-center gap-2 py-4 px-2 text-xs text-[var(--ambient-text-muted)]">
                 <i className="ti ti-loader animate-spin" />
                 Searching worldwide cities...
               </div>
             )}
 
             {!isSearching && searchResults.length > 0 && (
-              <div className="mt-2 divide-y divide-[#2B190E] border border-[#3D2A18] rounded-2xl bg-[#1A110B] overflow-hidden">
+              <div className="mt-2 divide-y divide-[#2B190E] border border-[var(--ambient-border)] rounded-2xl bg-[#1A110B] overflow-hidden">
                 {searchResults.map((loc, idx) => (
                   <button
                     key={`${loc.displayName}-${idx}`}
@@ -221,17 +221,17 @@ export default function CitySelectorModal({
                     className="w-full flex items-center justify-between p-3 text-left hover:bg-[#251810] cursor-pointer transition-colors"
                   >
                     <div className="flex items-center gap-2.5">
-                      <i className="ti ti-map-pin text-[#E8743A] text-sm" />
+                      <i className="ti ti-map-pin text-[var(--ambient-accent)] text-sm" />
                       <div>
-                        <p className="text-sm font-medium text-[#F5E6D0]">
+                        <p className="text-sm font-medium text-[var(--ambient-text)]">
                           {loc.city}
                         </p>
-                        <p className="text-[11px] text-[#A07050]">
+                        <p className="text-[11px] text-[var(--ambient-text-muted)]">
                           {loc.displayName}
                         </p>
                       </div>
                     </div>
-                    <i className="ti ti-arrow-right text-xs text-[#A07050]" />
+                    <i className="ti ti-arrow-right text-xs text-[var(--ambient-text-muted)]" />
                   </button>
                 ))}
               </div>
@@ -240,7 +240,7 @@ export default function CitySelectorModal({
 
           {/* Popular Cities */}
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#A07050] mb-2.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--ambient-text-muted)] mb-2.5">
               Popular Cities
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -256,19 +256,19 @@ export default function CitySelectorModal({
                       flex items-center gap-2 px-3 py-2.5 rounded-xl text-left border text-xs cursor-pointer transition-all
                       ${
                         isActive
-                          ? "bg-[#E8743A]/15 border-[#E8743A]/50 text-[#F5E6D0]"
-                          : "bg-[#1A110B] hover:bg-[#251810] border-[#3D2A18] text-[#C8A888]"
+                          ? "bg-[var(--ambient-accent)]/15 border-[var(--ambient-accent)]/50 text-[var(--ambient-text)]"
+                          : "bg-[#1A110B] hover:bg-[#251810] border-[var(--ambient-border)] text-[var(--ambient-text)]"
                       }
                     `}
                   >
                     <i
                       className={`ti ti-building text-sm ${
-                        isActive ? "text-[#E8743A]" : "text-[#A07050]"
+                        isActive ? "text-[var(--ambient-accent)]" : "text-[var(--ambient-text-muted)]"
                       }`}
                     />
                     <div className="truncate">
                       <span className="font-semibold block">{city.city}</span>
-                      <span className="text-[10px] text-[#8B654A] block truncate">
+                      <span className="text-[10px] text-[var(--ambient-text-muted)] block truncate">
                         {city.country}
                       </span>
                     </div>
@@ -280,8 +280,8 @@ export default function CitySelectorModal({
         </div>
 
         {/* Footer info note */}
-        <div className="px-6 py-3.5 bg-[#100905] border-t border-[#25150C] flex items-center justify-between text-[11px] text-[#8B654A]">
-          <span>Current: <strong className="text-[#F5E6D0]">{currentLocation.displayName}</strong></span>
+        <div className="px-6 py-3.5 bg-[#100905] border-t border-[#25150C] flex items-center justify-between text-[11px] text-[var(--ambient-text-muted)]">
+          <span>Current: <strong className="text-[var(--ambient-text)]">{currentLocation.displayName}</strong></span>
           <span>OpenStreetMap Geocoding</span>
         </div>
       </div>

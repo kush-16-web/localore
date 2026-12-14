@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import type { UnifiedPlace } from "../../types/place";
 import { formatDistance } from "../../utils/geo";
+import { useAmbientTheme } from "../../context/AmbientThemeContext";
 
 interface InteractiveMapProps {
   center: { lat: number; lng: number };
@@ -9,6 +10,9 @@ interface InteractiveMapProps {
   selectedPlace: UnifiedPlace | null;
   onSelectPlace: (place: UnifiedPlace) => void;
   radiusMeters?: number;
+  routeFrom?: { lat: number; lng: number } | null;
+  routeTo?: UnifiedPlace | null;
+  compact?: boolean;
 }
 
 export default function InteractiveMap({
@@ -17,10 +21,16 @@ export default function InteractiveMap({
   selectedPlace,
   onSelectPlace,
   radiusMeters = 6000,
+  routeFrom = null,
+  routeTo = null,
+  compact = false,
 }: InteractiveMapProps) {
+  const { themeMode } = useAmbientTheme();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const routeLayerRef = useRef<L.LayerGroup | null>(null);
   const circleRef = useRef<L.Circle | null>(null);
   const markerMapRef = useRef<Map<string | number, L.Marker>>(new Map());
 
@@ -30,46 +40,97 @@ export default function InteractiveMap({
 
     const map = L.map(mapContainerRef.current, {
       center: [center.lat, center.lng],
-      zoom: 13,
+      zoom: compact ? 14 : 13,
       zoomControl: false,
     });
 
-    // Dark Matter CartoDB tiles matching Localore's rich dark aesthetics
-    L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-      {
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>',
-        subdomains: "abcd",
-        maxZoom: 19,
-      }
-    ).addTo(map);
+    const tileUrl =
+      themeMode === "light"
+        ? "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+        : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
 
-    // Zoom control in bottom right so it doesn't obstruct chips
-    L.control.zoom({ position: "bottomright" }).addTo(map);
+    const tileLayer = L.tileLayer(tileUrl, {
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>',
+      subdomains: "abcd",
+      maxZoom: 19,
+    }).addTo(map);
+    tileLayerRef.current = tileLayer;
+
+    if (!compact) {
+      L.control.zoom({ position: "bottomright" }).addTo(map);
+    }
 
     // Search area circle overlay
     const circle = L.circle([center.lat, center.lng], {
       radius: radiusMeters,
-      color: "#E8743A",
+      color: "var(--ambient-accent)",
       weight: 1.5,
-      opacity: 0.5,
-      fillColor: "#E8743A",
-      fillOpacity: 0.05,
+      opacity: 0.4,
+      fillColor: "var(--ambient-accent)",
+      fillOpacity: 0.04,
       dashArray: "4, 6",
     }).addTo(map);
 
     const markersLayer = L.layerGroup().addTo(map);
+    const routeLayer = L.layerGroup().addTo(map);
 
     mapInstanceRef.current = map;
     markersLayerRef.current = markersLayer;
+    routeLayerRef.current = routeLayer;
     circleRef.current = circle;
 
     return () => {
       map.remove();
       mapInstanceRef.current = null;
+      tileLayerRef.current = null;
     };
   }, []);
+
+  // Sync map tiles when Dark/Light theme flips
+  useEffect(() => {
+    const tileLayer = tileLayerRef.current;
+    if (!tileLayer) return;
+    const nextUrl =
+      themeMode === "light"
+        ? "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+        : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
+    tileLayer.setUrl(nextUrl);
+  }, [themeMode]);
+
+  // Render in-app walking route polyline when routeFrom + routeTo are active
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const routeLayer = routeLayerRef.current;
+    if (!map || !routeLayer) return;
+
+    routeLayer.clearLayers();
+    if (!routeFrom || !routeTo) return;
+
+    const fromLatLng: [number, number] = [routeFrom.lat, routeFrom.lng];
+    const toLatLng: [number, number] = [routeTo.coordinates.lat, routeTo.coordinates.lng];
+    const lineColor = themeMode === "light" ? "#111113" : "#FAFAFA";
+
+    L.polyline([fromLatLng, toLatLng], {
+      color: lineColor,
+      weight: 3,
+      opacity: 0.9,
+      dashArray: "7, 7",
+    }).addTo(routeLayer);
+
+    L.circleMarker(fromLatLng, {
+      radius: 6,
+      color: lineColor,
+      fillColor: lineColor,
+      fillOpacity: 1,
+      weight: 2,
+    }).addTo(routeLayer);
+
+    map.fitBounds(L.latLngBounds([fromLatLng, toLatLng]), {
+      padding: [56, 56],
+      maxZoom: 16,
+    });
+  }, [routeFrom, routeTo, themeMode]);
 
   // Update center and radius circle when center changes
   useEffect(() => {
@@ -103,14 +164,14 @@ export default function InteractiveMap({
         }">
           <div class="w-8 h-8 rounded-full flex items-center justify-center shadow-lg border ${
             isSelected
-              ? "bg-[#E8743A] border-white text-[#120B08] shadow-[#E8743A]/50 ring-2 ring-[#E8743A]"
+              ? "bg-[var(--ambient-accent)] border-white text-[var(--ambient-on-accent)] shadow-[var(--ambient-accent)]/50 ring-2 ring-[var(--ambient-accent)]"
               : isOsm
-              ? "bg-[#1E140E] border-[#E8743A] text-[#E8743A]"
+              ? "bg-[#1E140E] border-[var(--ambient-accent)] text-[var(--ambient-accent)]"
               : "bg-[#2A180E] border-[#F5C842] text-[#F5C842]"
           }">
             <i class="ti ti-map-pin-filled text-base"></i>
           </div>
-          <div class="w-2 h-2 rounded-full bg-[#E8743A] mx-auto mt-0.5 opacity-80"></div>
+          <div class="w-2 h-2 rounded-full bg-[var(--ambient-accent)] mx-auto mt-0.5 opacity-80"></div>
         </div>
       `;
 
@@ -127,16 +188,16 @@ export default function InteractiveMap({
       });
 
       const popupHtml = `
-        <div style="font-family: 'DM Sans', sans-serif; min-width: 200px; max-width: 240px; color: #F5E6D0; background: #180F0A; padding: 10px; border-radius: 14px; border: 1px solid #3D2A18;">
+        <div style="font-family: 'DM Sans', sans-serif; min-width: 200px; max-width: 240px; color: #FAFAFA; background: #180F0A; padding: 10px; border-radius: 14px; border: 1px solid #222226;">
           <img src="${place.image}" alt="${place.title}" style="width: 100%; height: 90px; object-fit: cover; border-radius: 8px; margin-bottom: 8px;" />
-          <div style="font-size: 10px; text-transform: uppercase; color: #E8743A; font-weight: bold; letter-spacing: 0.5px;">${place.category}</div>
-          <div style="font-size: 13px; font-weight: bold; margin-top: 2px; color: #FFFFFF; font-family: 'Syne', sans-serif;">${place.title}</div>
-          <div style="font-size: 11px; color: #A07050; margin-top: 2px;">📍 ${place.area} ${
+          <div style="font-size: 10px; text-transform: uppercase; color: var(--ambient-accent); font-weight: bold; letter-spacing: 0.5px;">${place.category}</div>
+          <div style="font-size: 13px; font-weight: bold; margin-top: 2px; color: #FFFFFF; font-family: 'Bricolage Grotesque', sans-serif;">${place.title}</div>
+          <div style="font-size: 11px; color: #8E8E93; margin-top: 2px;">📍 ${place.area} ${
         place.distanceKm !== undefined ? `· ${formatDistance(place.distanceKm)}` : ""
       }</div>
           <div style="display: flex; gap: 6px; margin-top: 8px;">
-            <button id="view-details-${place.id}" style="flex: 1; background: #E8743A; color: #120B08; font-size: 11px; font-weight: 600; padding: 5px 8px; border-radius: 6px; border: none; cursor: pointer;">Details</button>
-            <a href="https://www.google.com/maps/dir/?api=1&destination=${place.coordinates.lat},${place.coordinates.lng}" target="_blank" rel="noreferrer" style="background: #2B190F; color: #E8743A; font-size: 11px; font-weight: 600; padding: 5px 8px; border-radius: 6px; text-decoration: none; border: 1px solid #3D2A18;">Directions</a>
+            <button id="view-details-${place.id}" style="flex: 1; background: var(--ambient-accent); color: #09090B; font-size: 11px; font-weight: 600; padding: 5px 8px; border-radius: 6px; border: none; cursor: pointer;">Details</button>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=${place.coordinates.lat},${place.coordinates.lng}" target="_blank" rel="noreferrer" style="background: #2B190F; color: var(--ambient-accent); font-size: 11px; font-weight: 600; padding: 5px 8px; border-radius: 6px; text-decoration: none; border: 1px solid #222226;">Directions</a>
           </div>
         </div>
       `;
@@ -188,19 +249,21 @@ export default function InteractiveMap({
     <div className="relative w-full h-full">
       <div ref={mapContainerRef} className="w-full h-full z-0" />
 
-      {/* Recenter button */}
-      <button
-        onClick={recenter}
-        title="Recenter to active city"
-        className="absolute bottom-20 right-3 z-[400] w-9 h-9 rounded-xl bg-[#140C08]/85 hover:bg-[#1E120B] backdrop-blur-md border border-[#3D2A18] text-[#F5E6D0] hover:text-[#E8743A] flex items-center justify-center cursor-pointer shadow-lg transition-all active:scale-95"
-      >
-        <i className="ti ti-current-location text-base" />
-      </button>
+      {/* Recenter button (hidden in compact hero mode) */}
+      {!compact && (
+        <button
+          onClick={recenter}
+          title="Recenter to active city"
+          className="absolute bottom-24 right-3 z-[400] w-9 h-9 rounded-xl bg-[var(--ambient-surface)]/90 hover:bg-[var(--ambient-surface-raised)] backdrop-blur-md border border-[var(--ambient-border)] text-[var(--ambient-text)] flex items-center justify-center cursor-pointer shadow-lg transition-all active:scale-95"
+        >
+          <i className="ti ti-current-location text-base" />
+        </button>
+      )}
 
       {/* Tile attribution overlay styling */}
       <style>{`
         .leaflet-container {
-          background: #110C08 !important;
+          background: var(--ambient-bg) !important;
         }
         .leaflet-popup-content-wrapper {
           background: transparent !important;
@@ -208,27 +271,27 @@ export default function InteractiveMap({
           padding: 0 !important;
         }
         .leaflet-popup-tip {
-          background: #180F0A !important;
-          border: 1px solid #3D2A18 !important;
+          background: var(--ambient-surface) !important;
+          border: 1px solid var(--ambient-border) !important;
         }
         .leaflet-control-attribution {
-          background: rgba(18, 11, 8, 0.75) !important;
-          color: #8B654A !important;
+          background: color-mix(in srgb, var(--ambient-bg) 75%, transparent) !important;
+          color: var(--ambient-text-muted) !important;
           font-size: 9px !important;
           backdrop-filter: blur(4px);
         }
         .leaflet-control-attribution a {
-          color: #C8A888 !important;
+          color: var(--ambient-text) !important;
           text-decoration: none !important;
         }
         .leaflet-control-zoom a {
-          background-color: #1A110B !important;
-          color: #F5E6D0 !important;
-          border-color: #3D2A18 !important;
+          background-color: var(--ambient-surface) !important;
+          color: var(--ambient-text) !important;
+          border-color: var(--ambient-border) !important;
         }
         .leaflet-control-zoom a:hover {
-          background-color: #261810 !important;
-          color: #E8743A !important;
+          background-color: var(--ambient-surface-raised) !important;
+          color: var(--ambient-accent) !important;
         }
       `}</style>
     </div>
