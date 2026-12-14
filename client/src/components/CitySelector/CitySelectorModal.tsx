@@ -3,18 +3,21 @@ import { useLocationState } from "../../context/LocationContext";
 import {
   searchCities,
   POPULAR_CITIES,
-  isGeolocationSupported,
 } from "../../services/locationService";
 import type { CityLocation } from "../../types/place";
+
+import type { CityModalAnchor } from "../../context/LocationContext";
 
 interface CitySelectorModalProps {
   isOpen: boolean;
   onClose: () => void;
+  anchorRect?: CityModalAnchor | null;
 }
 
 export default function CitySelectorModal({
   isOpen,
   onClose,
+  anchorRect = null,
 }: CitySelectorModalProps) {
   const {
     currentLocation,
@@ -28,18 +31,20 @@ export default function CitySelectorModal({
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<CityLocation[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [entered, setEntered] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  const geoCheck = isGeolocationSupported();
 
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 80);
+      const raf = requestAnimationFrame(() => setEntered(true));
+      setTimeout(() => inputRef.current?.focus(), 110);
       clearLocationError();
+      return () => cancelAnimationFrame(raf);
+    } else {
+      setEntered(false);
     }
   }, [isOpen, clearLocationError]);
 
-  // Debounced search query
   useEffect(() => {
     const trimmed = searchQuery.trim();
     if (trimmed.length < 2) {
@@ -73,216 +78,204 @@ export default function CitySelectorModal({
     onClose();
   };
 
+  const vh = typeof window !== "undefined" ? window.innerHeight : 844;
+  const vw = typeof window !== "undefined" ? window.innerWidth : 390;
+  const opensUpward = Boolean(anchorRect && anchorRect.top > vh * 0.5);
+
+  // Position sheet directly at the tapped pill (upward on /map bottom pill, downward on Home top pill)
+  const cardPositionStyle: React.CSSProperties = anchorRect
+    ? opensUpward
+      ? {
+          position: "fixed",
+          bottom: `${Math.max(16, vh - anchorRect.top + 8)}px`,
+          left: "50%",
+          transform: entered
+            ? "translateX(-50%) scale(1)"
+            : "translateX(-50%) scale(0.72)",
+          transformOrigin: "bottom center",
+        }
+      : {
+          position: "fixed",
+          top: `${Math.max(16, anchorRect.bottom + 8)}px`,
+          left: `${Math.min(Math.max(12, anchorRect.left), Math.max(12, vw - 448 - 12))}px`,
+          transform: entered ? "scale(1)" : "scale(0.72)",
+          transformOrigin: "top left",
+        }
+    : {
+        position: "relative",
+        marginTop: "4.5rem",
+        transform: entered ? "scale(1)" : "scale(0.85)",
+        transformOrigin: "top center",
+      };
+
   return (
     <div
-      className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fadeIn"
+      className={`fixed inset-0 z-[999] flex items-start justify-center px-3.5 transition-all duration-250 ${
+        entered ? "bg-black/45 backdrop-blur-sm opacity-100" : "bg-black/0 opacity-0"
+      }`}
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg bg-[var(--ambient-bg)] border border-[var(--ambient-border)] rounded-3xl shadow-2xl overflow-hidden font-sans"
+        style={cardPositionStyle}
+        className={`liquid-glass w-[calc(100vw-28px)] max-w-md rounded-3xl overflow-hidden font-sans transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          entered ? "opacity-100" : "opacity-0"
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-[#2E1A0F]">
-          <div>
-            <h2
-              className="text-lg font-bold text-[var(--ambient-text)]"
-              style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}
+        {/* Top Search + Close Row */}
+        <div className="flex items-center gap-2 px-4 pt-3.5 pb-3 border-b border-[var(--ambient-border)]">
+          <i className="ti ti-search text-sm text-[var(--ambient-text-muted)] shrink-0" />
+          <input
+            ref={inputRef}
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search any city (Tokyo, London, Surat)…"
+            className="flex-1 bg-transparent outline-none text-[13px] text-[var(--ambient-text)] placeholder:text-[var(--ambient-text-muted)]"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="text-xs text-[var(--ambient-text-muted)] hover:text-[var(--ambient-text)] cursor-pointer"
+              aria-label="Clear"
             >
-              Choose Discovery Location
-            </h2>
-            <p className="text-xs text-[var(--ambient-text-muted)] mt-0.5">
-              Explore hidden gems and places anywhere in the world
-            </p>
-          </div>
+              <i className="ti ti-x" />
+            </button>
+          )}
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#20140D] hover:bg-[#2C1C13] text-[var(--ambient-text-muted)] hover:text-[var(--ambient-text)] flex items-center justify-center cursor-pointer transition-colors"
-            aria-label="Close modal"
+            aria-label="Close"
+            className="w-7 h-7 rounded-full border border-[var(--ambient-border)] text-[var(--ambient-text-muted)] hover:text-[var(--ambient-text)] grid place-items-center cursor-pointer shrink-0"
           >
-            <i className="ti ti-x text-sm" />
+            <i className="ti ti-x text-xs" />
           </button>
         </div>
 
-        {/* Content */}
-        <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto scrollbar-thin">
-          {/* Error notice if location failed */}
+        {/* Body */}
+        <div className="p-3.5 space-y-3 max-h-[68dvh] overflow-y-auto scrollbar-none">
+          {/* Show error only if GPS actually failed */}
           {locationError && (
-            <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-red-950/40 border border-red-800/40 text-red-200 text-xs">
-              <i className="ti ti-alert-triangle text-base text-red-400 shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <p className="font-semibold text-red-300">Location Notice</p>
-                <p className="mt-0.5 text-red-200/90 leading-relaxed">
-                  {locationError}
-                </p>
-              </div>
+            <div className="flex items-start gap-2.5 p-2.5 rounded-xl border border-red-500/30 bg-red-500/10 text-xs text-[var(--ambient-text)]">
+              <i className="ti ti-alert-triangle text-sm text-red-400 shrink-0 mt-0.5" />
+              <span className="flex-1 leading-snug">{locationError}</span>
               <button
+                type="button"
                 onClick={clearLocationError}
-                className="text-red-400 hover:text-red-200 cursor-pointer"
+                className="text-[var(--ambient-text-muted)] hover:text-[var(--ambient-text)] cursor-pointer"
               >
                 <i className="ti ti-x text-xs" />
               </button>
             </div>
           )}
 
-          {/* Device GPS action button */}
-          <div>
-            <button
-              onClick={handleGpsClick}
-              disabled={isDetectingLocation || !geoCheck.supported}
-              className={`
-                w-full flex items-center justify-between p-3.5 rounded-2xl border transition-all cursor-pointer
-                ${
-                  currentLocation.isLiveGps
-                    ? "bg-[var(--ambient-accent)]/15 border-[var(--ambient-accent)]/40 text-[var(--ambient-accent)]"
-                    : "bg-[#1C120B] hover:bg-[#251810] border-[var(--ambient-border)] text-[var(--ambient-text)]"
-                }
-                ${!geoCheck.supported ? "opacity-60 cursor-not-allowed" : "active:scale-[0.99]"}
-              `}
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                    currentLocation.isLiveGps
-                      ? "bg-[var(--ambient-accent)] text-[var(--ambient-on-accent)]"
-                      : "bg-[#2A180E] text-[var(--ambient-accent)]"
-                  }`}
-                >
-                  {isDetectingLocation ? (
-                    <i className="ti ti-loader animate-spin text-lg" />
-                  ) : (
-                    <i className="ti ti-current-location text-lg" />
-                  )}
-                </div>
-                <div className="text-left">
-                  <p className="text-sm font-semibold">
-                    {isDetectingLocation
-                      ? "Acquiring coordinates..."
-                      : currentLocation.isLiveGps
-                      ? "Using my live GPS location"
-                      : "Use my current location"}
-                  </p>
-                  <p className="text-[11px] text-[var(--ambient-text-muted)]">
-                    {currentLocation.isLiveGps
-                      ? `Active: ${currentLocation.displayName}`
-                      : "Requests GPS through browser geolocation"}
-                  </p>
-                </div>
+          {/* Use current GPS row */}
+          <button
+            type="button"
+            onClick={handleGpsClick}
+            disabled={isDetectingLocation}
+            className="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-2xl border border-[var(--ambient-border)] hover:opacity-90 transition-all cursor-pointer disabled:opacity-50"
+            style={{
+              backgroundColor: "color-mix(in srgb, var(--ambient-surface) 70%, transparent)",
+            }}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-8 h-8 rounded-full bg-[var(--ambient-accent)] text-[var(--ambient-on-accent)] grid place-items-center shrink-0">
+                <i
+                  className={`ti ${
+                    isDetectingLocation ? "ti-loader-2 animate-spin" : "ti-current-location"
+                  } text-sm`}
+                />
+              </span>
+              <div className="text-left min-w-0">
+                <p className="text-[12px] font-display font-bold text-[var(--ambient-text)]">
+                  Use current GPS
+                </p>
+                <p className="text-[10px] font-cmono text-[var(--ambient-text-muted)] truncate">
+                  {currentLocation.isLiveGps
+                    ? `Active: ${currentLocation.city}`
+                    : "Detect spots around you"}
+                </p>
               </div>
-              <i className="ti ti-chevron-right text-[var(--ambient-text-muted)]" />
-            </button>
-
-            {!geoCheck.supported && geoCheck.reason && (
-              <p className="text-[11px] text-[var(--ambient-text-muted)] mt-1.5 px-1">
-                ℹ️ {geoCheck.reason}
-              </p>
-            )}
-          </div>
-
-          {/* Search by City */}
-          <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--ambient-text-muted)] mb-2">
-              Search City Globally
-            </label>
-            <div className="relative flex items-center">
-              <i className="ti ti-search absolute left-3.5 text-[var(--ambient-text-muted)] text-sm pointer-events-none" />
-              <input
-                ref={inputRef}
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search city e.g. London, Tokyo, Paris, Surat..."
-                className="w-full bg-[#1A110B] border border-[var(--ambient-border)] focus:border-[var(--ambient-accent)] rounded-2xl pl-10 pr-10 py-3 text-sm text-[var(--ambient-text)] placeholder:text-[var(--ambient-text-muted)] outline-none transition-colors"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-3 text-[var(--ambient-text-muted)] hover:text-[var(--ambient-text)] cursor-pointer"
-                >
-                  <i className="ti ti-x text-xs" />
-                </button>
-              )}
             </div>
+            <i className="ti ti-chevron-right text-xs text-[var(--ambient-text-muted)]" />
+          </button>
 
-            {/* Dynamic Search Results */}
-            {isSearching && (
-              <div className="flex items-center gap-2 py-4 px-2 text-xs text-[var(--ambient-text-muted)]">
-                <i className="ti ti-loader animate-spin" />
-                Searching worldwide cities...
-              </div>
-            )}
-
-            {!isSearching && searchResults.length > 0 && (
-              <div className="mt-2 divide-y divide-[#2B190E] border border-[var(--ambient-border)] rounded-2xl bg-[#1A110B] overflow-hidden">
-                {searchResults.map((loc, idx) => (
-                  <button
-                    key={`${loc.displayName}-${idx}`}
-                    onClick={() => handlePickCity(loc)}
-                    className="w-full flex items-center justify-between p-3 text-left hover:bg-[#251810] cursor-pointer transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <i className="ti ti-map-pin text-[var(--ambient-accent)] text-sm" />
-                      <div>
-                        <p className="text-sm font-medium text-[var(--ambient-text)]">
-                          {loc.city}
-                        </p>
-                        <p className="text-[11px] text-[var(--ambient-text-muted)]">
-                          {loc.displayName}
-                        </p>
-                      </div>
-                    </div>
-                    <i className="ti ti-arrow-right text-xs text-[var(--ambient-text-muted)]" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Popular Cities */}
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--ambient-text-muted)] mb-2.5">
-              Popular Cities
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {POPULAR_CITIES.map((city) => {
-                const isActive =
-                  currentLocation.city.toLowerCase() ===
-                    city.city.toLowerCase() && !currentLocation.isLiveGps;
-                return (
-                  <button
-                    key={city.city}
-                    onClick={() => handlePickCity(city)}
-                    className={`
-                      flex items-center gap-2 px-3 py-2.5 rounded-xl text-left border text-xs cursor-pointer transition-all
-                      ${
-                        isActive
-                          ? "bg-[var(--ambient-accent)]/15 border-[var(--ambient-accent)]/50 text-[var(--ambient-text)]"
-                          : "bg-[#1A110B] hover:bg-[#251810] border-[var(--ambient-border)] text-[var(--ambient-text)]"
-                      }
-                    `}
-                  >
-                    <i
-                      className={`ti ti-building text-sm ${
-                        isActive ? "text-[var(--ambient-accent)]" : "text-[var(--ambient-text-muted)]"
-                      }`}
-                    />
-                    <div className="truncate">
-                      <span className="font-semibold block">{city.city}</span>
-                      <span className="text-[10px] text-[var(--ambient-text-muted)] block truncate">
+          {/* Search Results */}
+          {searchQuery.trim().length >= 2 ? (
+            <div className="space-y-1.5">
+              <p className="font-cmono text-[10px] uppercase tracking-wider text-[var(--ambient-text-muted)] px-1">
+                {isSearching ? "Searching…" : "Matches"}
+              </p>
+              {searchResults.length === 0 && !isSearching ? (
+                <p className="text-xs text-[var(--ambient-text-muted)] px-1 py-2">
+                  No cities found for “{searchQuery}”.
+                </p>
+              ) : (
+                <div className="space-y-1">
+                  {searchResults.map((city, idx) => (
+                    <button
+                      key={`${city.city}-${idx}`}
+                      type="button"
+                      onClick={() => handlePickCity(city)}
+                      className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-transparent hover:border-[var(--ambient-border)] text-left cursor-pointer transition-colors"
+                    >
+                      <span className="text-[13px] font-medium text-[var(--ambient-text)] truncate">
+                        {city.city}
+                        {city.region ? `, ${city.region}` : ""}
+                      </span>
+                      <span className="font-cmono text-[10px] text-[var(--ambient-text-muted)] shrink-0 ml-2">
                         {city.country}
                       </span>
-                    </div>
-                  </button>
-                );
-              })}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-          </div>
-        </div>
-
-        {/* Footer info note */}
-        <div className="px-6 py-3.5 bg-[#100905] border-t border-[#25150C] flex items-center justify-between text-[11px] text-[var(--ambient-text-muted)]">
-          <span>Current: <strong className="text-[var(--ambient-text)]">{currentLocation.displayName}</strong></span>
-          <span>OpenStreetMap Geocoding</span>
+          ) : (
+            /* Popular Cities 2-Column Grid */
+            <div className="space-y-1.5">
+              <p className="font-cmono text-[10px] uppercase tracking-wider text-[var(--ambient-text-muted)] px-1">
+                Popular Cities
+              </p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {POPULAR_CITIES.map((city) => {
+                  const isActive =
+                    currentLocation.city.toLowerCase() === city.city.toLowerCase();
+                  return (
+                    <button
+                      key={city.city}
+                      type="button"
+                      onClick={() => handlePickCity(city)}
+                      className="flex items-center justify-between px-3 py-2 rounded-xl border text-left cursor-pointer active:scale-[0.98] transition-all"
+                      style={
+                        isActive
+                          ? {
+                              backgroundColor: "var(--ambient-accent)",
+                              borderColor: "var(--ambient-accent)",
+                              color: "var(--ambient-on-accent)",
+                            }
+                          : {
+                              backgroundColor:
+                                "color-mix(in srgb, var(--ambient-surface) 60%, transparent)",
+                              borderColor: "var(--ambient-border)",
+                              color: "var(--ambient-text)",
+                            }
+                      }
+                    >
+                      <span className="text-[12px] font-display font-bold truncate">
+                        {city.city}
+                      </span>
+                      <span className="font-cmono text-[9px] opacity-70 shrink-0 ml-1.5">
+                        {city.country}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

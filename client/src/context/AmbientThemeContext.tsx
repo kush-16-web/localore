@@ -21,6 +21,9 @@ import {
 interface AmbientThemeContextValue extends AmbientThemeState {
   themeMode: ThemeMode;
   toggleThemeMode: () => void;
+  categoryAmbientEnabled: boolean;
+  toggleCategoryAmbient: () => void;
+  categoryCoverImage: string | null;
   triggerSurpriseMe: () => void;
   setCategoryTheme: (category: string) => void;
   resetToDefault: () => void;
@@ -40,8 +43,16 @@ export function AmbientThemeProvider({ children }: { children: ReactNode }) {
       return "dark";
     }
   });
+  const [categoryAmbientEnabled, setCategoryAmbientEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("localore_category_ambient") !== "0";
+    } catch {
+      return true;
+    }
+  });
   const [level, setLevel] = useState<ThemeLevel>(1);
   const [palette, setPalette] = useState<AmbientPalette>(DEFAULT_AMBIENT_PALETTE);
+  const [categoryCoverImage, setCategoryCoverImage] = useState<string | null>(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [surpriseMeActive, setSurpriseMeActive] = useState(false);
 
@@ -60,6 +71,18 @@ export function AmbientThemeProvider({ children }: { children: ReactNode }) {
 
   const toggleThemeMode = useCallback(() => {
     setThemeMode((prev) => (prev === "dark" ? "light" : "dark"));
+  }, []);
+
+  const toggleCategoryAmbient = useCallback(() => {
+    setCategoryAmbientEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("localore_category_ambient", next ? "1" : "0");
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   }, []);
 
   // ── CSS Custom Properties Synchronization ──────────────────────────────────
@@ -121,21 +144,61 @@ export function AmbientThemeProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      // Level 2 — Collective Category Theme
-      if (activeCategory && activeCategory !== "All") {
+      // Level 2 — Whole-App Category Ambient Theme (when enabled)
+      if (categoryAmbientEnabled && activeCategory && activeCategory !== "All") {
         setLevel(2);
-        const catPalette = await generateCollectiveCategoryPalette(
-          currentLocation.city,
-          activeCategory,
-          places
-        );
-        if (requestId !== currentRequestIdRef.current) return;
-        setPalette(catPalette);
+        const target = activeCategory.toLowerCase();
+        const leadPlace = places.find((p) => {
+          const pc = p.category.toLowerCase();
+          if (pc === target) return true;
+          if (target.includes("food") || target.includes("café")) {
+            return pc.includes("food") || pc.includes("café") || pc.includes("restaurant");
+          }
+          if (target.includes("nature") || target.includes("park")) {
+            return pc.includes("nature") || pc.includes("park") || pc.includes("quiet");
+          }
+          if (target.includes("viewpoint")) {
+            return pc.includes("viewpoint") || pc.includes("sunset") || pc.includes("scenic");
+          }
+          if (target.includes("historic")) {
+            return pc.includes("heritage") || pc.includes("historic");
+          }
+          if (target.includes("culture") || target.includes("arts")) {
+            return pc.includes("arts") || pc.includes("culture") || pc.includes("museum");
+          }
+          return false;
+        });
+        setCategoryCoverImage(leadPlace?.image ?? null);
+
+        const catRgb: [number, number, number] = target.includes("nature")
+          ? [52, 211, 153] // emerald green
+          : target.includes("viewpoint") || target.includes("sunset")
+          ? [245, 158, 11] // sunset gold
+          : target.includes("café") || target.includes("food")
+          ? [234, 179, 8] // warm amber
+          : target.includes("culture") || target.includes("arts")
+          ? [167, 139, 250] // soft violet
+          : target.includes("historic")
+          ? [251, 191, 36] // heritage gold
+          : baseline.primaryRgb;
+
+        if (themeMode === "light") {
+          setPalette({
+            ...baseline,
+            primaryRgb: catRgb,
+            secondaryRgb: catRgb,
+            ambientAccent: `rgb(${catRgb[0]}, ${catRgb[1]}, ${catRgb[2]})`,
+            ambientAccentMuted: `rgba(${catRgb[0]}, ${catRgb[1]}, ${catRgb[2]}, 0.14)`,
+          });
+        } else {
+          setPalette(derivePaletteFromRgb(catRgb));
+        }
         return;
       }
 
       // Level 1 — Default Localore Monochrome Baseline
       setLevel(1);
+      setCategoryCoverImage(null);
       setPalette(baseline);
     }
 
@@ -145,7 +208,7 @@ export function AmbientThemeProvider({ children }: { children: ReactNode }) {
       cancelAnimationFrame(rafId);
       clearTimeout(transitionTimer);
     };
-  }, [selectedGem, activeCategory, currentLocation.city, places, themeMode]);
+  }, [selectedGem, activeCategory, currentLocation.city, places, themeMode, categoryAmbientEnabled]);
 
   // ── Surprise Me Integration ────────────────────────────────────────────────
   const triggerSurpriseMe = useCallback(() => {
@@ -178,6 +241,9 @@ export function AmbientThemeProvider({ children }: { children: ReactNode }) {
       value={{
         themeMode,
         toggleThemeMode,
+        categoryAmbientEnabled,
+        toggleCategoryAmbient,
+        categoryCoverImage,
         level,
         activeCategory: surpriseMeActive ? "Surprise Me" : activeCategory,
         selectedGemId: selectedGem?.id ?? null,

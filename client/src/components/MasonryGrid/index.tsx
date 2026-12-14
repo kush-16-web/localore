@@ -62,7 +62,7 @@ export const initialGems: GemCardData[] = [
     title: "Gopi Talav Quiet Steps",
     category: "Quiet spots",
     area: "Limbayat",
-    image: "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=600&q=80",
+    image: "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=600&q=80",
     description: "While Gopi Talav is usually popular, the eastern steps near the old wishing well remain beautifully quiet in the early mornings.",
     upvotes: 142,
     author: "Karan Dave",
@@ -261,7 +261,7 @@ function MobileGemCard({
 }) {
   return (
     <div
-      className="rounded-2xl bg-[var(--ambient-surface)]/80 backdrop-blur-md border border-[var(--ambient-border)]/80 overflow-hidden flex flex-col active:scale-[0.98] transition-all duration-150 cursor-pointer"
+      className="rounded-2xl liquid-glass overflow-hidden flex flex-col active:scale-[0.98] transition-all duration-150 cursor-pointer"
       onClick={onSelect}
     >
       <div className={`relative overflow-hidden bg-[var(--ambient-bg)] ${gem.aspectRatio}`}>
@@ -272,62 +272,40 @@ function MobileGemCard({
           className="w-full h-full object-cover"
         />
 
-        <span className="absolute top-2 left-2 bg-[var(--ambient-bg)]/50 backdrop-blur-md text-[var(--ambient-text)] text-[9px] font-medium px-2 py-[3px] rounded-md z-20">
-          {gem.category}
-        </span>
-
-        {/* Bookmark sits on the image — thumb-reachable, doesn't compete with title/stats below */}
+        {/* Single clean bookmark toggle — zero badge clutter on photo */}
         <button
           onClick={onBookmark}
+          aria-label={gem.isBookmarked ? "Remove bookmark" : "Bookmark spot"}
           className={`absolute top-2 right-2 z-20 w-8 h-8 flex items-center justify-center rounded-full backdrop-blur-md text-[14px] transition-all duration-150 active:scale-90 ${
             gem.isBookmarked
-              ? "bg-[var(--ambient-accent)] text-[#0E0E11]"
-              : "bg-[var(--ambient-bg)]/50 text-[var(--ambient-text)]"
+              ? "bg-[var(--ambient-accent)] text-[var(--ambient-on-accent)]"
+              : "bg-black/45 text-white"
           }`}
         >
           <i className={`ti ${gem.isBookmarked ? "ti-bookmark-filled" : "ti-bookmark"}`} />
         </button>
-
-        <span className="absolute bottom-2 left-2 bg-[var(--ambient-bg)]/65 backdrop-blur-md text-[var(--ambient-text)] text-[9px] font-medium px-2 py-[3px] rounded-md z-20 flex items-center gap-1">
-          <i className="ti ti-map-pin text-[10px] text-[var(--ambient-accent)]" />
-          <span>{gem.area}</span>
-          {gem.distanceKm !== undefined && (
-            <span className="text-[var(--ambient-accent)] font-semibold">· {formatDistance(gem.distanceKm)}</span>
-          )}
-        </span>
-
-        {gem.source === "osm" && (
-          <span className="absolute bottom-2 right-2 bg-emerald-950/70 border border-emerald-500/30 text-emerald-300 text-[8px] font-semibold px-1.5 py-0.5 rounded backdrop-blur-md z-20">
-            OSM
-          </span>
-        )}
-        {gem.source === "demo" && (
-          <span className="absolute bottom-2 right-2 bg-amber-950/70 border border-amber-500/30 text-amber-300 text-[8px] font-semibold px-1.5 py-0.5 rounded backdrop-blur-md z-20">
-            Demo
-          </span>
-        )}
       </div>
 
-      <div className="p-2.5 flex flex-col gap-1.5">
-        <h3 className="text-[13px] font-semibold text-[var(--ambient-text)] leading-snug font-['Syne',sans-serif] line-clamp-2">
+      <div className="p-2.5 flex flex-col gap-1">
+        <h3 className="text-[13px] font-bold text-[var(--ambient-text)] leading-snug font-display line-clamp-2">
           {gem.title}
         </h3>
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <div className="w-5 h-5 shrink-0 rounded-full bg-[#222226] border border-[#8E8E93]/20 flex items-center justify-center text-[8px] font-bold text-[var(--ambient-text)] font-['Syne',sans-serif]">
-              {gem.authorInitials}
-            </div>
-            <span className="text-[9px] text-[var(--ambient-text-muted)] truncate">{gem.author}</span>
-          </div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-cmono text-[var(--ambient-text-muted)] truncate">
+            {gem.area}
+            {gem.distanceKm !== undefined ? ` · ${formatDistance(gem.distanceKm)}` : ""}
+          </span>
 
           <button
             onClick={onUpvote}
-            className={`flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold shrink-0 transition-all duration-150 active:scale-90 ${
-              gem.isUpvoted ? "text-[var(--ambient-accent)]" : "text-[var(--ambient-text-muted)]"
-            }`}
+            className="flex items-center gap-1 text-[11px] font-cmono text-[var(--ambient-text-muted)] shrink-0 cursor-pointer"
           >
-            <i className={`ti ${gem.isUpvoted ? "ti-heart-filled" : "ti-heart"} text-[13px]`} />
+            <i
+              className={`ti ${
+                gem.isUpvoted ? "ti-heart-filled text-[var(--ambient-accent)]" : "ti-heart"
+              }`}
+            />
             <span>{gem.upvotes}</span>
           </button>
         </div>
@@ -337,7 +315,7 @@ function MobileGemCard({
 }
 
 /* ───────────────────────── Desktop Card ─────────────────────────
-   Unchanged from before — richer card with inline description. */
+   Clean editorial card matching MobileGemCard without badge clutter. */
 function DesktopGemCard({
   gem,
   onSelect,
@@ -351,8 +329,8 @@ function DesktopGemCard({
 }) {
   return (
     <div
-      className="rounded-2xl bg-[#1C120E]/80 backdrop-blur-md border border-[var(--ambient-border)]
-        hover:border-[var(--ambient-accent)]/40 hover:shadow-[0_12px_24px_-10px_rgba(250,250,250,0.15)]
+      className="rounded-2xl liquid-glass
+        hover:border-[var(--ambient-accent)]/40
         transition-all duration-300 overflow-hidden flex flex-col group cursor-pointer"
       onClick={onSelect}
     >
@@ -364,85 +342,44 @@ function DesktopGemCard({
           className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-700 ease-out"
         />
 
-        <span className="absolute top-3 left-3 bg-[var(--ambient-bg)]/40 backdrop-blur-md text-[var(--ambient-text)] text-[12px] font-medium px-2.5 py-[4px] rounded-lg z-20">
-          {gem.category}
-        </span>
-
-        <span className="absolute top-3 right-3 bg-[var(--ambient-accent)] text-[#0E0E11] text-[12px] font-bold px-2.5 py-[4px] rounded-lg flex items-center gap-1.5 z-20 shadow-md">
-          <i className="ti ti-map-pin text-[11px]" />
-          {gem.area}
-        </span>
-
-        {gem.distanceKm !== undefined && (
-          <span className="absolute bottom-3 left-3 bg-[var(--ambient-bg)]/75 backdrop-blur-md text-[var(--ambient-accent)] text-[11px] font-semibold px-2 py-0.5 rounded-md z-20 flex items-center gap-1 border border-[var(--ambient-accent)]/30">
-            <i className="ti ti-map-pin text-[10px]" />
-            {formatDistance(gem.distanceKm)}
-          </span>
-        )}
-
-        {gem.source === "osm" && (
-          <span className="absolute bottom-3 right-3 bg-[var(--ambient-bg)]/75 backdrop-blur-md text-emerald-400 text-[10px] font-medium px-2 py-0.5 rounded-md z-20 border border-emerald-500/30">
-            OpenStreetMap
-          </span>
-        )}
-        {gem.source === "demo" && (
-          <span className="absolute bottom-3 right-3 bg-[var(--ambient-bg)]/75 backdrop-blur-md text-amber-400 text-[10px] font-medium px-2 py-0.5 rounded-md z-20 border border-amber-500/30">
-            Surat Demo
-          </span>
-        )}
+        <button
+          onClick={onBookmark}
+          aria-label={gem.isBookmarked ? "Remove bookmark" : "Bookmark spot"}
+          className={`absolute top-2.5 right-2.5 z-20 w-8 h-8 flex items-center justify-center rounded-full backdrop-blur-md text-[14px] transition-all duration-150 active:scale-90 ${
+            gem.isBookmarked
+              ? "bg-[var(--ambient-accent)] text-[var(--ambient-on-accent)]"
+              : "bg-black/45 text-white opacity-0 group-hover:opacity-100"
+          }`}
+        >
+          <i className={`ti ${gem.isBookmarked ? "ti-bookmark-filled" : "ti-bookmark"}`} />
+        </button>
       </div>
 
-      <div className="p-4.5 flex flex-col gap-3 flex-1">
-        <div className="flex flex-col gap-1.5">
-          <h3 className="text-[16px] font-semibold text-[var(--ambient-text)] group-hover:text-[var(--ambient-accent)] transition-colors duration-200 leading-snug font-['Syne',sans-serif]">
-            {gem.title}
-          </h3>
-          <div className="flex items-center gap-2 text-[10px] text-[var(--ambient-text-muted)]">
-            <span className="flex items-center gap-1">
-              <i className="ti ti-clock text-[11px]" />
-              {gem.hours}
-            </span>
-          </div>
-        </div>
+      <div className="p-3.5 flex flex-col gap-1.5">
+        <h3 className="text-[15px] font-bold text-[var(--ambient-text)] leading-snug font-display line-clamp-1">
+          {gem.title}
+        </h3>
 
-        <p className="text-[12.5px] text-[var(--ambient-text-muted)]/90 leading-relaxed font-normal">
+        <p className="text-[12px] text-[var(--ambient-text-muted)] line-clamp-2 leading-relaxed">
           {gem.description}
         </p>
 
-        <div className="flex items-center justify-between pt-3 border-t border-[var(--ambient-border)] mt-1.5">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-full bg-[#222226] border border-[#8E8E93]/20 flex items-center justify-center text-[10px] font-bold text-[var(--ambient-text)] font-['Syne',sans-serif]">
-              {gem.authorInitials}
-            </div>
-            <div className="flex flex-col">
-              <span className="text-[10px] font-medium text-[var(--ambient-text)]">By {gem.author}</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onUpvote}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition-all duration-150 ${
-                gem.isUpvoted
-                  ? "bg-[var(--ambient-accent)]/15 text-[var(--ambient-accent)] border-[var(--ambient-accent)]/30"
-                  : "bg-[var(--ambient-bg)] text-[var(--ambient-text-muted)] border-[var(--ambient-border)] hover:text-[var(--ambient-text)] hover:border-[#8E8E93]/40"
+        <div className="flex items-center justify-between pt-1">
+          <span className="text-[11px] font-cmono text-[var(--ambient-text-muted)] truncate">
+            {gem.area}
+            {gem.distanceKm !== undefined ? ` · ${formatDistance(gem.distanceKm)}` : ""}
+          </span>
+          <button
+            onClick={onUpvote}
+            className="flex items-center gap-1 text-[11px] font-cmono text-[var(--ambient-text-muted)] hover:text-[var(--ambient-text)] cursor-pointer shrink-0"
+          >
+            <i
+              className={`ti ${
+                gem.isUpvoted ? "ti-heart-filled text-[var(--ambient-accent)]" : "ti-heart"
               }`}
-            >
-              <i className={`ti ${gem.isUpvoted ? "ti-heart-filled" : "ti-heart"} text-[13px]`} />
-              <span>{gem.upvotes}</span>
-            </button>
-
-            <button
-              onClick={onBookmark}
-              className={`w-7 h-7 flex items-center justify-center rounded-lg border text-[13px] cursor-pointer transition-all duration-150 ${
-                gem.isBookmarked
-                  ? "bg-[var(--ambient-surface-raised)] text-[var(--ambient-accent)] border-[var(--ambient-accent)]/30"
-                  : "bg-[var(--ambient-bg)] text-[var(--ambient-text-muted)] border-[var(--ambient-border)] hover:text-[var(--ambient-text)] hover:border-[#8E8E93]/40"
-              }`}
-            >
-              <i className={`ti ${gem.isBookmarked ? "ti-bookmark-filled" : "ti-bookmark"}`} />
-            </button>
-          </div>
+            />
+            <span>{gem.upvotes}</span>
+          </button>
         </div>
       </div>
     </div>

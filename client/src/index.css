@@ -38,6 +38,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+@utility liquid-glass {
+  background: color-mix(in srgb, var(--ambient-surface) 60%, transparent);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid color-mix(in srgb, var(--ambient-text) 14%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 22%, transparent),
+    0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="light"] .liquid-glass {
+  background: color-mix(in srgb, var(--ambient-surface) 74%, transparent);
+  border-color: color-mix(in srgb, #111113 10%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 4px 16px rgba(17, 17, 19, 0.07);
+}
+
 :root {
   --ambient-bg: #09090b;
   --ambient-surface: #121215;

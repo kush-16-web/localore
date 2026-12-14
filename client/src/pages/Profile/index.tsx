@@ -1,12 +1,14 @@
 import { Link, useSearchParams } from "react-router-dom";
 import MasonryGrid from "../../components/MasonryGrid";
 import { useGemPanel } from "../../context/GemPanelContext";
+import { useAmbientTheme } from "../../context/AmbientThemeContext";
 import { CURRENT_USER, areaColor } from "../../data/constants";
 
 type ProfileTab = "gems" | "saved";
 
 export default function Profile() {
   const { gems, openPanel, toggleUpvote, toggleBookmark } = useGemPanel();
+  const { categoryAmbientEnabled, toggleCategoryAmbient } = useAmbientTheme();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const tab: ProfileTab =
@@ -84,10 +86,27 @@ export default function Profile() {
             <p className="text-[13px] leading-relaxed text-[var(--ambient-text)] mt-2.5 max-w-md mx-auto md:mx-0">
               {CURRENT_USER.bio}
             </p>
-            <span className="inline-flex items-center gap-1.5 mt-2.5 px-2.5 py-1 rounded-full border border-[var(--ambient-border)] bg-[var(--ambient-surface)] text-[11px] text-[var(--ambient-text)]">
-              <i className="ti ti-map-pin text-[12px] text-[var(--ambient-accent)]" />
-              {CURRENT_USER.city}
-            </span>
+            <div className="mt-3 flex flex-wrap items-center justify-center md:justify-start gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[var(--ambient-border)] bg-[var(--ambient-surface)] text-[11px] text-[var(--ambient-text)]">
+                <i className="ti ti-map-pin text-[12px] text-[var(--ambient-accent)]" />
+                {CURRENT_USER.city}
+              </span>
+              <button
+                type="button"
+                onClick={toggleCategoryAmbient}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[var(--ambient-border)] bg-[var(--ambient-surface)] text-[11px] text-[var(--ambient-text)] cursor-pointer hover:opacity-85 transition-opacity"
+                title="Toggle dynamic ambient colors when switching categories"
+              >
+                <i
+                  className={`ti ti-palette text-[12px] ${
+                    categoryAmbientEnabled
+                      ? "text-[var(--ambient-accent)]"
+                      : "text-[var(--ambient-text-muted)]"
+                  }`}
+                />
+                <span>Category Ambient: {categoryAmbientEnabled ? "On" : "Off"}</span>
+              </button>
+            </div>
           </div>
 
           {/* ── Gem trail — areas this explorer has contributed to ────────── */}

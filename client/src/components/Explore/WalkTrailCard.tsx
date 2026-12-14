@@ -33,11 +33,7 @@ export default function WalkTrailCard({ places, onSelectPlace }: WalkTrailCardPr
     <button
       type="button"
       onClick={() => onSelectPlace(trail.stop1)}
-      className="w-full text-left rounded-lg border p-3.5 transition-colors cursor-pointer active:scale-[0.99]"
-      style={{
-        backgroundColor: "var(--ambient-surface)",
-        borderColor: "var(--ambient-border)",
-      }}
+      className="w-full text-left rounded-2xl liquid-glass p-3.5 transition-colors cursor-pointer active:scale-[0.99]"
     >
       <div className="flex items-center justify-between gap-2 mb-2">
         <span

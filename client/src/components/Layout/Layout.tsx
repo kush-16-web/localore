@@ -13,7 +13,7 @@ const SWIPE_HINT_KEY = 'localore_seen_swipe_hint';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { selectedGem, closePanel, toggleUpvote, likeGem, toggleBookmark } = useGemPanel();
-  const { palette } = useAmbientTheme();
+  const { palette, categoryCoverImage } = useAmbientTheme();
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
@@ -103,14 +103,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div
-      className="relative flex flex-col h-screen overflow-hidden transition-colors duration-500"
+      className="relative flex flex-col h-dvh overflow-hidden transition-colors duration-500"
       style={{ backgroundColor: 'var(--ambient-bg)' }}
     >
-      {/* D:\island-style blurred photo/video ambient backdrop when a gem is open */}
-      {selectedGem && (
+      {/* D:\island / YT Music blurred photo/video ambient backdrop (for open gem OR active category) */}
+      {(selectedGem || categoryCoverImage) && (
         <AmbientBackdrop
-          imageUrl={selectedGem.image}
-          videoUrl={selectedGem.videoUrl}
+          imageUrl={selectedGem?.image ?? categoryCoverImage ?? undefined}
+          videoUrl={selectedGem?.videoUrl}
           intensity="subtle"
           className="fixed -z-10"
         />
@@ -124,9 +124,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           onTouchEnd={handleMainTouchEnd}
           className="relative flex-1 overflow-hidden flex flex-col transition-colors duration-500"
           style={{
-            backgroundColor: selectedGem
-              ? 'color-mix(in srgb, var(--ambient-bg) 78%, transparent)'
-              : 'var(--ambient-bg)',
+            backgroundColor:
+              selectedGem || categoryCoverImage
+                ? 'color-mix(in srgb, var(--ambient-bg) 78%, transparent)'
+                : 'var(--ambient-bg)',
           }}
         >
           <div className="relative z-10 flex-1 flex flex-col overflow-hidden">

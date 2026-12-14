@@ -62,6 +62,15 @@ export async function extractImagePalette(imgSrc: string): Promise<RGB[]> {
           }
         }
 
+        // Rank by perceptual vibrancy (chroma * lightness) so focal warm/bright tones beat dark background shadows
+        colors.sort((a, b) => {
+          const la = rgbToOklch(a);
+          const lb = rgbToOklch(b);
+          const scoreA = la.C * (0.45 + la.L);
+          const scoreB = lb.C * (0.45 + lb.L);
+          return scoreB - scoreA;
+        });
+
         if (imagePaletteCache.size >= MAX_IMAGE_CACHE) {
           const firstKey = imagePaletteCache.keys().next().value;
           if (firstKey) imagePaletteCache.delete(firstKey);

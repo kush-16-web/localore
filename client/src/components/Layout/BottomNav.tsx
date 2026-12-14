@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Drawer } from "vaul";
 import GemForm from "../GemForm/GemForm";
+import { useGemPanel } from "../../context/GemPanelContext";
 
 type NavItem = {
   label: string;
@@ -50,74 +51,120 @@ const ROUTE_TO_SLOT: Record<string, number> = {
 
 export default function BottomNav() {
   const { pathname } = useLocation();
+  const { activeRouteTarget } = useGemPanel();
   const [shareOpen, setShareOpen] = useState(false);
+  const [mapMenuOpen, setMapMenuOpen] = useState(true);
+
+  const isMapRoute = pathname === "/map";
+  const isNavCollapsed = isMapRoute && !mapMenuOpen;
+
+  // Automatically collapse bottom bar once when entering active route on /map
+  useEffect(() => {
+    if (isMapRoute && activeRouteTarget) {
+      setMapMenuOpen(false);
+    } else if (!isMapRoute) {
+      setMapMenuOpen(true);
+    }
+  }, [isMapRoute, activeRouteTarget]);
 
   const activeSlot = ROUTE_TO_SLOT[pathname] ?? -1;
 
   return (
     <>
-      {/* ── Floating iOS-style Rounded Pill Navbar with Gliding Active Indicator ── */}
-      <div className="fixed inset-x-0 bottom-0 z-50 md:hidden pointer-events-none px-3.5 pb-[max(0.65rem,env(safe-area-inset-bottom))]">
+      {/* ── Single Dynamic-Island Morphing Pill Navbar ── */}
+      <div className="fixed inset-x-0 bottom-0 z-50 md:hidden pointer-events-none px-3.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] flex flex-col items-center">
+        {isMapRoute && !isNavCollapsed && (
+          <button
+            type="button"
+            onClick={() => setMapMenuOpen(false)}
+            aria-label="Collapse navigation menu"
+            className="pointer-events-auto liquid-glass mb-1.5 px-3 py-0.5 rounded-full text-[10px] font-cmono text-[var(--ambient-text-muted)] cursor-pointer active:scale-95 transition-all"
+          >
+            <i className="ti ti-chevron-down text-xs" />
+          </button>
+        )}
+
         <nav
           aria-label="Mobile navigation"
-          className="
-            pointer-events-auto relative mx-auto max-w-md
-            grid grid-cols-5 items-center
-            h-[60px] px-1.5 rounded-full
-            backdrop-blur-2xl border shadow-[0_12px_40px_rgba(0,0,0,0.55)]
-            transition-colors duration-300
-          "
-          style={{
-            backgroundColor: "color-mix(in srgb, var(--ambient-surface) 78%, transparent)",
-            borderColor: "color-mix(in srgb, var(--ambient-border) 90%, rgba(255,255,255,0.12))",
-          }}
+          onClick={isNavCollapsed ? () => setMapMenuOpen(true) : undefined}
+          className={`
+            pointer-events-auto relative overflow-hidden
+            rounded-full liquid-glass
+            transition-[width,height,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]
+            ${
+              isNavCollapsed
+                ? "w-[116px] h-[38px] px-3 cursor-pointer active:scale-95"
+                : "w-full max-w-md h-[60px] px-1.5"
+            }
+          `}
         >
-          {/* Gliding active pill that slides smoothly across the 5 slots */}
-          {activeSlot >= 0 && (
-            <div
-              aria-hidden="true"
-              className="
-                pointer-events-none absolute top-1.5 bottom-1.5 left-1.5
-                w-[calc((100%-12px)/5)] rounded-full
-                transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]
-              "
-              style={{
-                transform: `translateX(${activeSlot * 100}%)`,
-                backgroundColor: "color-mix(in srgb, var(--ambient-accent) 18%, transparent)",
-                border: "1px solid color-mix(in srgb, var(--ambient-accent) 42%, transparent)",
-              }}
-            />
-          )}
-
-          {LEFT_ITEMS.map((item) => (
-            <NavLink key={item.href} item={item} active={pathname === item.href} />
-          ))}
-
-          {/* Center (+) Share-a-Gem Action */}
-          <div className="relative z-10 flex items-center justify-center">
-            <button
-              type="button"
-              onClick={() => setShareOpen(true)}
-              aria-label="Share a gem"
-              className="
-                w-11 h-11 rounded-full cursor-pointer
-                flex items-center justify-center
-                transition-transform duration-150 active:scale-90
-                border shadow-md
-              "
-              style={{
-                backgroundColor: "var(--ambient-accent)",
-                borderColor: "var(--ambient-border)",
-                color: "var(--ambient-on-accent)",
-              }}
-            >
-              <i className="ti ti-plus text-xl" />
-            </button>
+          {/* Collapsed Shutter Label */}
+          <div
+            className={`absolute inset-0 flex items-center justify-center gap-1.5 text-[11px] font-cmono font-bold text-[var(--ambient-text)] transition-all duration-200 ${
+              isNavCollapsed
+                ? "opacity-100 scale-100"
+                : "opacity-0 scale-90 pointer-events-none"
+            }`}
+          >
+            <i className="ti ti-chevron-up text-sm" />
+            <span>Menu</span>
           </div>
 
-          {RIGHT_ITEMS.map((item) => (
-            <NavLink key={item.href} item={item} active={pathname === item.href} />
-          ))}
+          {/* Expanded 5-Slot Navigation Grid */}
+          <div
+            className={`relative h-full w-full grid grid-cols-5 items-center transition-all duration-200 ${
+              isNavCollapsed
+                ? "opacity-0 scale-90 pointer-events-none"
+                : "opacity-100 scale-100"
+            }`}
+          >
+            {/* Gliding active pill that slides smoothly across the 5 slots */}
+            {activeSlot >= 0 && (
+              <div
+                aria-hidden="true"
+                className="
+                  pointer-events-none absolute top-1.5 bottom-1.5 left-0
+                  w-[calc(100%/5)] rounded-full
+                  transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]
+                "
+                style={{
+                  transform: `translateX(${activeSlot * 100}%)`,
+                  backgroundColor: "color-mix(in srgb, var(--ambient-accent) 18%, transparent)",
+                  border: "1px solid color-mix(in srgb, var(--ambient-accent) 42%, transparent)",
+                }}
+              />
+            )}
+
+            {LEFT_ITEMS.map((item) => (
+              <NavLink key={item.href} item={item} active={pathname === item.href} />
+            ))}
+
+            {/* Center (+) Share-a-Gem Action */}
+            <div className="relative z-10 flex items-center justify-center">
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                aria-label="Share a gem"
+                className="
+                  w-11 h-11 rounded-full cursor-pointer
+                  flex items-center justify-center
+                  transition-transform duration-150 active:scale-90
+                  border shadow-md
+                "
+                style={{
+                  backgroundColor: "var(--ambient-accent)",
+                  borderColor: "var(--ambient-border)",
+                  color: "var(--ambient-on-accent)",
+                }}
+              >
+                <i className="ti ti-plus text-xl" />
+              </button>
+            </div>
+
+            {RIGHT_ITEMS.map((item) => (
+              <NavLink key={item.href} item={item} active={pathname === item.href} />
+            ))}
+          </div>
         </nav>
       </div>
 

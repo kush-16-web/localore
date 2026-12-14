@@ -145,7 +145,7 @@ export default function Sidebar({ accent, accentSoft }: SidebarProps) {
           </p>
           <button
             type="button"
-            onClick={openCityModal}
+            onClick={(e) => openCityModal(e.currentTarget)}
             className="text-[10px] text-[var(--ambient-accent)] hover:text-[#FFA070] transition-colors cursor-pointer flex items-center gap-1 font-medium"
             title="Change discovery location"
           >

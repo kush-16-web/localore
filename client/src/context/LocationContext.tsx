@@ -15,6 +15,15 @@ import {
 } from "../services/locationService";
 import CitySelectorModal from "../components/CitySelector/CitySelectorModal";
 
+export interface CityModalAnchor {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+  bottom: number;
+  right: number;
+}
+
 interface LocationContextValue {
   currentLocation: CityLocation;
   isDetectingLocation: boolean;
@@ -23,7 +32,7 @@ interface LocationContextValue {
   selectCity: (location: CityLocation) => void;
   clearLocationError: () => void;
   isCityModalOpen: boolean;
-  openCityModal: () => void;
+  openCityModal: (anchorEl?: HTMLElement | null) => void;
   closeCityModal: () => void;
 }
 
@@ -36,6 +45,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [isCityModalOpen, setIsCityModalOpen] = useState(false);
+  const [cityModalAnchor, setCityModalAnchor] = useState<CityModalAnchor | null>(null);
 
   // Sync with localStorage
   useEffect(() => {
@@ -73,7 +83,22 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const openCityModal = useCallback(() => setIsCityModalOpen(true), []);
+  const openCityModal = useCallback((anchorEl?: HTMLElement | null) => {
+    if (anchorEl && typeof anchorEl.getBoundingClientRect === "function") {
+      const r = anchorEl.getBoundingClientRect();
+      setCityModalAnchor({
+        top: r.top,
+        left: r.left,
+        width: r.width,
+        height: r.height,
+        bottom: r.bottom,
+        right: r.right,
+      });
+    } else {
+      setCityModalAnchor(null);
+    }
+    setIsCityModalOpen(true);
+  }, []);
   const closeCityModal = useCallback(() => setIsCityModalOpen(false), []);
 
   return (
@@ -94,6 +119,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       <CitySelectorModal
         isOpen={isCityModalOpen}
         onClose={closeCityModal}
+        anchorRect={cityModalAnchor}
       />
     </LocationContext.Provider>
   );
